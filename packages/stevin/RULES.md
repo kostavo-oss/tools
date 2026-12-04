@@ -412,6 +412,16 @@ DDL is not transactional across statements, so there is no rollback. There is th
   Unity Catalog, is left out with a warning rather than refusing the contract.
   Held by: `tests/unit/test_postgres.py::test_a_contract_reads_for_postgres_without_its_tags`.
 
+- **PG-8** — A target with `lakebase:` is a Postgres target reached through the
+  workspace: it names one Lakebase Autoscaling `endpoint` or one Provisioned `instance`,
+  never both, and stevin asks the workspace for its host and a fresh OAuth token, and
+  connects as the workspace's user with `sslmode=require`. A Lakebase database with no
+  host or no credential is said, not tried.
+  Held by: `tests/unit/test_postgres.py::test_a_lakebase_target_is_a_postgres_one`,
+  `tests/unit/test_postgres.py::test_lakebase_names_one_endpoint_or_one_instance`,
+  `tests/unit/test_postgres.py::test_lakebase_host_user_and_token_come_from_the_workspace`,
+  `tests/unit/test_postgres.py::test_a_lakebase_endpoint_without_a_host_is_said`.
+
 ## NAME and ACT
 
 - **NAME-1** — The four names written onto tables are the ones deltaplan wrote:

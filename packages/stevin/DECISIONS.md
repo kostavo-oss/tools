@@ -216,9 +216,9 @@ document, the changelog and git; each carries the date of the decision.
     second tool would copy them or drift from them; what differs is reading live state,
     writing SQL and spelling types, which live in `stevin/postgres/`. The planner is
     injected into `plan_tables` rather than chosen inside it, so the Unity Catalog path
-    is untouched. Why the name `database.schema.table`: it is the name Unity Catalog
-    gives a Lakebase table in a database catalog, so one name reads the same on both
-    sides. Why the marker is a comment on the table's row type: Postgres has no table
+    is untouched. Why the name `database.schema.table`: the three-part shape a table
+    has in Unity Catalog, with the Postgres database first, so a database catalog
+    named after its database gives a table one name on both sides. Why the marker is a comment on the table's row type: Postgres has no table
     properties for an extension's own keys (`ALTER TABLE SET (stevin.managed = …)` is
     refused, tried on 16.15), a table comment is the user's, and the row type's comment
     is read by nobody, goes where the table goes and needs no table of stevin's beside

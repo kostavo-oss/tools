@@ -6,6 +6,7 @@ live state is read (`introspect.py`), what SQL a change becomes (`planner.py`),
 how a type is spelled (`types.py`) and how statements reach the database
 (`connect.py`). Nothing here imports the Databricks SDK.
 
-A spec names a table `database.schema.table`, the name Unity Catalog gives a
-Lakebase table in a database catalog, so one name reads the same on both sides.
+A spec names a table `database.schema.table`: the Postgres database first, the
+same three-part shape a table has in Unity Catalog. Name a Lakebase database
+catalog after its database and one name reads the same on both sides.
 """

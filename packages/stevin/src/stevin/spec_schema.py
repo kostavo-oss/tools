@@ -454,6 +454,29 @@ def project_schema() -> Schema:
                 "enum": list(loader.ENGINES),
                 "description": "databricks (the default), or postgres for Lakebase.",
             },
+            "lakebase": {
+                "type": "object",
+                "description": "A Lakebase database, reached through the workspace.",
+                "additionalProperties": False,
+                "properties": {
+                    "endpoint": {
+                        "type": "string",
+                        "description": (
+                            "Autoscaling: projects/<p>/branches/<b>/endpoints/<e>."
+                        ),
+                    },
+                    "instance": {
+                        "type": "string",
+                        "description": "A Provisioned instance.",
+                    },
+                    "database": {
+                        "type": "string",
+                        "description": (
+                            "The Postgres database; databricks_postgres by default."
+                        ),
+                    },
+                },
+            },
         },
     )
     return {

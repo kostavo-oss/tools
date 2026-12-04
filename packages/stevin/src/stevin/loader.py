@@ -190,6 +190,23 @@ class Diagnostic:
 
 
 @dataclass(frozen=True, slots=True)
+class Lakebase:
+    """Which Lakebase database a Postgres target is: stevin asks the workspace
+    for its host and a fresh OAuth token, so nothing has to be exported first.
+
+    `endpoint` names a Lakebase Autoscaling compute endpoint
+    (`projects/<p>/branches/<b>/endpoints/<e>`); `instance` a Lakebase
+    Provisioned instance. One of the two.
+    https://docs.databricks.com/aws/en/oltp/
+    """
+
+    endpoint: str | None = None
+    instance: str | None = None
+    #: The Postgres database; Lakebase makes `databricks_postgres` for you.
+    database: str = "databricks_postgres"
+
+
+@dataclass(frozen=True, slots=True)
 class Target:
     """A named deployment: which workspace, and what the specs are rendered with.
 
@@ -217,6 +234,9 @@ class Target:
     #: What the target is: a Databricks workspace, or a Postgres database —
     #: Lakebase or any other — reached through libpq (`stevin.postgres`).
     engine: Engine = "databricks"
+    #: A Lakebase database to connect to through the workspace, for a Postgres
+    #: target; without it a Postgres target uses libpq's environment.
+    lakebase: Lakebase | None = None
 
     def variables_map(self) -> dict[str, str]:
         """The target's variables, and what a bundle's resources are called —
@@ -1908,7 +1928,17 @@ CONFIG_KEYS = {
     "contract_roles",
 }
 DBT_KEYS = {"manifest"}
-TARGET_KEYS = {"vars", "warehouse_id", "mode", "profile", "default", "engine"}
+TARGET_KEYS = {
+    "vars",
+    "warehouse_id",
+    "mode",
+    "profile",
+    "default",
+    "engine",
+    "lakebase",
+}
+#: What a target's `lakebase:` may say.
+LAKEBASE_KEYS = {"endpoint", "instance", "database"}
 #: What `engine:` on a target may say.
 ENGINES = ("databricks", "postgres")
 
@@ -2242,7 +2272,39 @@ def _read_target(ctx: _Ctx, name: str, node: Node) -> Target:
                 ctx.loc(items["engine"][0]),
             )
         engine = "postgres" if raw == "postgres" else "databricks"
-    return Target(name, variables, warehouse_id, mode, profile, engine=engine)
+    lakebase = None
+    if "lakebase" in items:
+        lakebase = _read_lakebase(ctx, items["lakebase"][0])
+        if "engine" in items and engine != "postgres":
+            raise SpecError(
+                "a lakebase target is a Postgres one: drop engine, or say postgres",
+                ctx.loc(items["engine"][0]),
+            )
+        engine = "postgres"
+    return Target(
+        name, variables, warehouse_id, mode, profile, engine=engine, lakebase=lakebase
+    )
+
+
+def _read_lakebase(ctx: _Ctx, node: Node) -> Lakebase:
+    items = _mapping(ctx, node, "lakebase")
+    _known_keys(items, allowed=LAKEBASE_KEYS, what="lakebase")
+    found = {
+        key: _string(ctx, items[key][0], key)
+        for key in sorted(LAKEBASE_KEYS)
+        if key in items
+    }
+    if ("endpoint" in found) == ("instance" in found):
+        raise SpecError(
+            "lakebase needs one of endpoint (Autoscaling: projects/<p>/branches/<b>/"
+            "endpoints/<e>) or instance (Provisioned), not both",
+            ctx.loc(node),
+        )
+    return Lakebase(
+        endpoint=found.get("endpoint"),
+        instance=found.get("instance"),
+        database=found.get("database", "databricks_postgres"),
+    )
 
 
 def spec_files(project: Project) -> tuple[Path, ...]:

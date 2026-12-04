@@ -17,6 +17,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   contract reads for Postgres too, `physicalType: uuid` and all. Install with
   `stevin[postgres]`. What only Unity Catalog has is refused up front, all of it at
   once. See *Postgres and Lakebase* in the docs.
+- **`lakebase:` on a target** names a Lakebase Autoscaling endpoint or a Provisioned
+  instance; stevin asks the workspace for its host and a fresh OAuth token, so there
+  is nothing to export first.
 
 - **A page on Liquibase and Flyway.** *Why not Liquibase or Flyway* says how a migration
   tool and stevin differ, what each does on Databricks, and when a migration tool is the

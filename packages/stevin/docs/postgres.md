@@ -10,27 +10,33 @@ uv tool install --prerelease allow "stevin[postgres]"
 
 ## A target
 
+For Lakebase, name the database and let stevin ask the workspace for the rest:
+
 ```yaml
 # stevin.yml
 specs: [tables]
 targets:
   lakebase:
-    engine: postgres
+    profile: DEFAULT                 # the workspace, as for any target
     mode: strict
-    vars: {db: shop}
+    lakebase:
+      endpoint: projects/shop/branches/production/endpoints/primary   # Autoscaling
+      # instance: shop               # or a Provisioned instance
+      database: shop                 # default: databricks_postgres
 ```
 
-stevin connects the way `psql` does, through libpq's environment: `PGHOST`,
-`PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGSSLMODE`, or a `PGSERVICE`
-entry. For Lakebase the user is your Databricks identity and the password an
-OAuth token:
+stevin gets the endpoint's host and a fresh OAuth token from the workspace and
+connects as the workspace's user, with `sslmode=require`: nothing to export, and
+no token to renew. A service principal connects as its application id.
 
-```sh
-export PGHOST=instance-1234.database.cloud.databricks.com PGDATABASE=shop
-export PGUSER=me@example.com PGSSLMODE=require
-export PGPASSWORD=$(databricks database generate-database-credential \
-  --json '{"instance_names": ["shop"]}' | jq -r .token)
-stevin plan
+Any other Postgres is reached the way `psql` reaches it, through libpq's
+environment: `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`,
+`PGSSLMODE`, or a `PGSERVICE` entry.
+
+```yaml
+targets:
+  local:
+    engine: postgres
 ```
 
 Lakebase runs Postgres 16, 17, 18 and 19 (18 is the default). stevin reads only the
@@ -38,9 +44,10 @@ system catalogs those four share: none of the columns it reads changed between t
 The live suite has run on 16.15; 17, 18 and 19 have not run it yet. A CHECK can be
 `NOT ENFORCED` since Postgres 18, and stevin reads such a check as an enforced one.
 
-A table is named `database.schema.table`, which is the name Unity Catalog gives a
-Lakebase table in a database catalog. A spec naming another database than the one
-you are connected to is refused.
+A table is named `database.schema.table`, with the Postgres database first. If
+you register the database in Unity Catalog as a database catalog of the same
+name, the table has the same name on both sides. A spec naming another database
+than the one you are connected to is refused.
 
 ## A spec
 
@@ -91,7 +98,8 @@ The same plan, in the terminal, as a pull-request comment, as JSON and in
   Each first asks whether the rows there would fail it, and is refused before it
   runs if they would: "the table has rows, and none has a value for device".
 - Dropping a column or a table is `destructive`, and needs `--allow-destructive`.
-  Postgres keeps no versions of a table, so there is no restore point: back up first.
+  Postgres keeps no versions of a table, so stevin has no restore point to give.
+  On Lakebase, a branch restored to a moment before the apply is the way back.
 
 ## Ownership
 

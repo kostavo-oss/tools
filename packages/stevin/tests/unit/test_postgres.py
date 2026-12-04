@@ -417,3 +417,120 @@ def test_a_contract_reads_for_postgres_without_its_tags(tmp_path: Path) -> None:
     by_name = {column.name: column for column in on_databricks.columns}
     assert by_name["customer_id"].type == Primitive("string")
     assert by_name["email"].tags != ()
+
+
+# -- Lakebase through the workspace --------------------------------------------
+
+
+def test_a_lakebase_target_is_a_postgres_one(tmp_path: Path) -> None:
+    # RULES.md: PG-8.
+    from stevin.loader import Lakebase, Project
+
+    (tmp_path / "stevin.yml").write_text(
+        textwrap.dedent(
+            """\
+            targets:
+              shop:
+                default: true
+                lakebase:
+                  endpoint: projects/shop/branches/production/endpoints/primary
+            """
+        ),
+        encoding="utf-8",
+    )
+    target = Project.load(tmp_path / "stevin.yml").target("shop")
+    assert target.engine == "postgres"
+    assert target.lakebase == Lakebase(
+        endpoint="projects/shop/branches/production/endpoints/primary"
+    )
+
+
+@pytest.mark.parametrize(
+    "lakebase",
+    [
+        "{}",
+        "{endpoint: projects/a/branches/b/endpoints/c, instance: shop}",
+        "{instance: shop, color: blue}",
+    ],
+)
+def test_lakebase_names_one_endpoint_or_one_instance(
+    tmp_path: Path, lakebase: str
+) -> None:
+    # RULES.md: PG-8.
+    from stevin.loader import Project
+
+    (tmp_path / "stevin.yml").write_text(
+        f"targets:\n  shop:\n    lakebase: {lakebase}\n", encoding="utf-8"
+    )
+    with pytest.raises(SpecError):
+        Project.load(tmp_path / "stevin.yml")
+
+
+class _Workspace:
+    """Answers what `lakebase_settings` asks of a workspace client."""
+
+    def __init__(self, host: str | None = "ep.database.example.com") -> None:
+        from types import SimpleNamespace as NS
+
+        self.asked: list[tuple[str, object]] = []
+        hosts = NS(host=host)
+        credential = NS(token="tok-123")
+
+        def get_endpoint(name: str):
+            self.asked.append(("get_endpoint", name))
+            return NS(status=NS(hosts=hosts))
+
+        def endpoint_credential(endpoint: str):
+            self.asked.append(("credential", endpoint))
+            return credential
+
+        def get_instance(name: str):
+            self.asked.append(("get_instance", name))
+            return NS(read_write_dns=host)
+
+        def instance_credential(*, instance_names: list[str], request_id: str):
+            self.asked.append(("credential", tuple(instance_names)))
+            assert request_id
+            return credential
+
+        self.postgres = NS(
+            get_endpoint=get_endpoint, generate_database_credential=endpoint_credential
+        )
+        self.database = NS(
+            get_database_instance=get_instance,
+            generate_database_credential=instance_credential,
+        )
+        self.current_user = NS(me=lambda: NS(user_name="me@example.com"))
+
+
+def test_lakebase_host_user_and_token_come_from_the_workspace() -> None:
+    # RULES.md: PG-8.
+    from stevin.loader import Lakebase
+    from stevin.postgres.connect import lakebase_settings
+
+    workspace = _Workspace()
+    name = "projects/shop/branches/production/endpoints/primary"
+    settings = lakebase_settings(Lakebase(endpoint=name, database="shop"), workspace)
+    assert settings == {
+        "host": "ep.database.example.com",
+        "user": "me@example.com",
+        "password": "tok-123",
+        "dbname": "shop",
+        "sslmode": "require",
+    }
+    assert ("credential", name) in workspace.asked
+
+    provisioned = _Workspace()
+    settings = lakebase_settings(Lakebase(instance="shop"), provisioned)
+    assert settings["dbname"] == "databricks_postgres"
+    assert ("credential", ("shop",)) in provisioned.asked
+
+
+def test_a_lakebase_endpoint_without_a_host_is_said() -> None:
+    # RULES.md: PG-8.
+    from stevin.connect import NotConnected
+    from stevin.loader import Lakebase
+    from stevin.postgres.connect import lakebase_settings
+
+    with pytest.raises(NotConnected, match="no host"):
+        lakebase_settings(Lakebase(instance="shop"), _Workspace(host=None))

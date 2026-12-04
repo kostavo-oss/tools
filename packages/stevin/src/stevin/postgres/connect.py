@@ -1,9 +1,9 @@
 """How stevin reaches a Postgres database, and what a spec may ask of one.
 
-The connection follows libpq: `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`,
-`PGPASSWORD`, `PGSSLMODE`, or a `PGSERVICE` entry. For Lakebase the password is
-an OAuth token, from `databricks database generate-database-credential`, and
-the user is the identity it was made for.
+A target with `lakebase:` is reached through the workspace: stevin asks it for
+the database's host and an OAuth token (`lakebase_settings`). Any other
+Postgres target follows libpq: `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`,
+`PGPASSWORD`, `PGSSLMODE`, or a `PGSERVICE` entry.
 https://www.postgresql.org/docs/current/libpq-envars.html
 https://docs.databricks.com/aws/en/oltp/instances/authentication
 
@@ -13,6 +13,7 @@ that is several statements — a row filter's three — happens whole or not at 
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any
@@ -28,7 +29,7 @@ from stevin.postgres.planner import normalise_privileges
 from stevin.postgres.types import TABLE_PRIVILEGES, UnsupportedOnPostgres, pg_type
 
 if TYPE_CHECKING:
-    from stevin.loader import Target
+    from stevin.loader import Lakebase, Target
 
 
 class PostgresRunner:
@@ -83,8 +84,18 @@ class PostgresConnection:
         self.database: str = getattr(self._runner, "database", "")
 
     @classmethod
-    def from_target(cls, target: Target, **_: object) -> PostgresConnection:
-        return cls()
+    def from_target(
+        cls, target: Target, profile: str | None = None, **_: object
+    ) -> PostgresConnection:
+        """A connection for a target: through the workspace when it names a
+        Lakebase database, through libpq's environment otherwise."""
+        if target.lakebase is None:
+            return cls()
+        from stevin.connect import _client
+
+        client = _client(profile or target.profile, None if profile else target.host)
+        settings = lakebase_settings(target.lakebase, client)
+        return cls(runner=PostgresRunner(**settings))
 
     @property
     def runner(self) -> Any:
@@ -101,6 +112,50 @@ class PostgresConnection:
 
     def __repr__(self) -> str:
         return f"PostgresConnection(database={self.database!r})"
+
+
+def lakebase_settings(lakebase: Lakebase, client: Any) -> dict[str, str]:
+    """libpq settings for a Lakebase database, asked of the workspace.
+
+    The host comes from the endpoint or the instance, the user is whoever the
+    workspace client is (a service principal's application id included), and
+    the password is an OAuth token made for this run: it lasts an hour, and a
+    plan or an apply is over long before that.
+    https://docs.databricks.com/aws/en/oltp/projects/authentication
+    https://docs.databricks.com/aws/en/oltp/instances/authentication
+    """
+    try:
+        if lakebase.endpoint:
+            endpoint = client.postgres.get_endpoint(lakebase.endpoint)
+            hosts = endpoint.status.hosts if endpoint.status else None
+            host = hosts.host if hosts else None
+            token = client.postgres.generate_database_credential(
+                endpoint=lakebase.endpoint
+            ).token
+            where = f"endpoint {lakebase.endpoint}"
+        else:
+            instance = client.database.get_database_instance(lakebase.instance)
+            host = instance.read_write_dns
+            token = client.database.generate_database_credential(
+                instance_names=[lakebase.instance], request_id=str(uuid.uuid4())
+            ).token
+            where = f"instance {lakebase.instance}"
+        user = client.current_user.me().user_name
+    except NotConnected:
+        raise
+    except Exception as error:  # the SDK's errors have no one base worth naming
+        raise NotConnected(f"couldn't reach Lakebase: {error}") from error
+    if not host:
+        raise NotConnected(f"Lakebase has no host for {where}: is its compute running?")
+    if not token or not user:
+        raise NotConnected(f"Lakebase gave no credential for {where}")
+    return {
+        "host": host,
+        "user": user,
+        "password": token,
+        "dbname": lakebase.database,
+        "sslmode": "require",
+    }
 
 
 def prepare(relations: Sequence[Relation]) -> list[Relation]:
