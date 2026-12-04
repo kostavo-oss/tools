@@ -200,6 +200,23 @@ def _count(n: int, noun: str) -> str:
     return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
 
 
+Severity: TypeAlias = Literal["error", "warning", "off"]
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    """One thing a reviewer should look at: a step, its code, how much it
+    matters (`stevin.review`)."""
+
+    step: int
+    table: str
+    code: str
+    severity: Severity
+    #: Set when the table's spec lists the code under `nolint:`: still shown,
+    #: never an error.
+    allowed: bool = False
+
+
 @dataclass(frozen=True, slots=True)
 class Plan:
     """Everything `apply` needs, and everything a reviewer needs."""
@@ -222,6 +239,8 @@ class Plan:
     #: What this project hands to another tool (`manage:` in stevin.yml).
     #: Said out loud, so a reviewer knows what this plan could not have changed.
     not_managed: tuple[str, ...] = ()
+    #: What a reviewer should look at, with a code each (`stevin.review`).
+    findings: tuple[Finding, ...] = ()
 
     @property
     def changes(self) -> tuple[Change, ...]:

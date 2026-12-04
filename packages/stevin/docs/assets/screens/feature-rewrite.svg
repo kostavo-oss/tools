@@ -1,4 +1,4 @@
-<svg class="rich-terminal" viewBox="0 0 994 342.79999999999995" xmlns="http://www.w3.org/2000/svg">
+<svg class="rich-terminal" viewBox="0 0 994 440.4" xmlns="http://www.w3.org/2000/svg">
     <!-- Generated with Rich https://www.textualize.io -->
     <style>
 
@@ -44,7 +44,7 @@
 
     <defs>
     <clipPath id="dp-feature-rewrite-clip-terminal">
-      <rect x="0" y="0" width="975.0" height="291.79999999999995" />
+      <rect x="0" y="0" width="975.0" height="389.4" />
     </clipPath>
     <clipPath id="dp-feature-rewrite-line-0">
     <rect x="0" y="1.5" width="976" height="24.65"/>
@@ -79,9 +79,21 @@
 <clipPath id="dp-feature-rewrite-line-10">
     <rect x="0" y="245.5" width="976" height="24.65"/>
             </clipPath>
+<clipPath id="dp-feature-rewrite-line-11">
+    <rect x="0" y="269.9" width="976" height="24.65"/>
+            </clipPath>
+<clipPath id="dp-feature-rewrite-line-12">
+    <rect x="0" y="294.3" width="976" height="24.65"/>
+            </clipPath>
+<clipPath id="dp-feature-rewrite-line-13">
+    <rect x="0" y="318.7" width="976" height="24.65"/>
+            </clipPath>
+<clipPath id="dp-feature-rewrite-line-14">
+    <rect x="0" y="343.1" width="976" height="24.65"/>
+            </clipPath>
     </defs>
 
-    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="992" height="340.8" rx="8"/><text class="dp-feature-rewrite-title" fill="#c5c8c6" text-anchor="middle" x="496" y="27">stevin</text>
+    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="992" height="438.4" rx="8"/><text class="dp-feature-rewrite-title" fill="#c5c8c6" text-anchor="middle" x="496" y="27">stevin</text>
             <g transform="translate(26,22)">
             <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
             <circle cx="22" cy="0" r="7" fill="#febc2e"/>
@@ -103,6 +115,10 @@
 </text><text class="dp-feature-rewrite-r8" x="48.8" y="239.6" textLength="36.6" clip-path="url(#dp-feature-rewrite-line-9)">4.&#160;</text><text class="dp-feature-rewrite-r3" x="85.4" y="239.6" textLength="353.8" clip-path="url(#dp-feature-rewrite-line-9)">DROP&#160;staging&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="dp-feature-rewrite-r8" x="439.2" y="239.6" textLength="73.2" clip-path="url(#dp-feature-rewrite-line-9)">[meta]</text><text class="dp-feature-rewrite-r3" x="976" y="239.6" textLength="12.2" clip-path="url(#dp-feature-rewrite-line-9)">
 </text><text class="dp-feature-rewrite-r3" x="976" y="264" textLength="12.2" clip-path="url(#dp-feature-rewrite-line-10)">
 </text><text class="dp-feature-rewrite-r2" x="0" y="288.4" textLength="817.4" clip-path="url(#dp-feature-rewrite-line-11)">Plan:&#160;0&#160;add,&#160;1&#160;change,&#160;0&#160;destroy&#160;·&#160;4&#160;steps&#160;·&#160;2&#160;rewrites&#160;·&#160;1&#160;warning</text><text class="dp-feature-rewrite-r3" x="976" y="288.4" textLength="12.2" clip-path="url(#dp-feature-rewrite-line-11)">
+</text><text class="dp-feature-rewrite-r3" x="976" y="312.8" textLength="12.2" clip-path="url(#dp-feature-rewrite-line-12)">
+</text><text class="dp-feature-rewrite-r2" x="0" y="337.2" textLength="85.4" clip-path="url(#dp-feature-rewrite-line-13)">Review:</text><text class="dp-feature-rewrite-r3" x="976" y="337.2" textLength="12.2" clip-path="url(#dp-feature-rewrite-line-13)">
+</text><text class="dp-feature-rewrite-r6" x="0" y="361.6" textLength="707.6" clip-path="url(#dp-feature-rewrite-line-14)">&#160;&#160;!&#160;RW101&#160;&#160;step&#160;1&#160;&#160;sales.orders:&#160;rewrites&#160;the&#160;table&#x27;s&#160;data</text><text class="dp-feature-rewrite-r3" x="976" y="361.6" textLength="12.2" clip-path="url(#dp-feature-rewrite-line-14)">
+</text><text class="dp-feature-rewrite-r6" x="0" y="386" textLength="707.6" clip-path="url(#dp-feature-rewrite-line-15)">&#160;&#160;!&#160;RW101&#160;&#160;step&#160;2&#160;&#160;sales.orders:&#160;rewrites&#160;the&#160;table&#x27;s&#160;data</text><text class="dp-feature-rewrite-r3" x="976" y="386" textLength="12.2" clip-path="url(#dp-feature-rewrite-line-15)">
 </text>
     </g>
     </g>

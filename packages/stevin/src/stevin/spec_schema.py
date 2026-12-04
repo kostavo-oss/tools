@@ -25,6 +25,7 @@ from typing import Any
 
 from stevin import loader
 from stevin.manage import EVERYTHING, MANAGEABLE, Manage
+from stevin.review import CODES, SEVERITIES
 from stevin.sql import (
     FUNCTION_PRIVILEGES,
     SCHEMA_PRIVILEGES,
@@ -303,6 +304,14 @@ def spec_schema(manage: Manage = EVERYTHING) -> Schema:
                 "Which schema object in the contract; defaults to the table's name."
             ),
             "renamed_from": _text("The table's old name, while a rename is to happen."),
+            "nolint": {
+                "type": "array",
+                "items": {"enum": list(CODES)},
+                "description": (
+                    "Review codes this table's plans may raise without stopping "
+                    "an apply: still shown, never an error."
+                ),
+            },
             "comment": {"type": "string"},
             "owner": OWNER,
             "partitioned_by": NAMES
@@ -508,6 +517,15 @@ def project_schema() -> Schema:
                         "unknown. A ${…} reference is one part. dbt's are refused; "
                         "the others may be governed."
                     )
+                },
+                "review": {
+                    "type": "object",
+                    "description": (
+                        "A review code to error, warning or off. An error stops "
+                        "`apply`; off leaves the code out of plans."
+                    ),
+                    "propertyNames": {"enum": list(CODES)},
+                    "additionalProperties": {"enum": list(SEVERITIES)},
                 },
                 "contract_roles": {
                     "type": "object",

@@ -235,3 +235,17 @@ document, the changelog and git; each carries the date of the decision.
     step at a time), views, functions and indexes as specs, identity and default
     columns, column masks (Postgres has none; a masked view is the way), `adopt` and
     `import` from Postgres, `stevin verify` for Postgres.
+32. **2026-12-04 — Review findings with codes, after Atlas' analyzers** (REV-1 to REV-5).
+    A risk class says what a step can cost in data; it can't say "a rename breaks the
+    dashboards" or let a team decide that dropping a column needs more than
+    `--allow-destructive`. Atlas solves this with analyzer codes, a severity per code
+    and `nolint` (https://atlasgo.io/lint/analyzers). stevin takes the idea and keeps
+    its own codes, five families, derived in one pure module from what the planner
+    already says (change kind, risk, a Postgres lock warning), so no planner has to
+    know about review. Why every code is a warning by default: a plan that ran
+    yesterday must run today until a team decides otherwise. Why `nolint` keeps the
+    finding: a reviewer should still see that the column goes; the spec only says it
+    may. Why the code sits on a change's last step: Delta prepares a rename or a drop
+    with column mapping, and the finding belongs to the step that renames or drops.
+    Put aside: a `--fail-on` exit code for `plan`, per-target severities, schema
+    tests, naming rules — wanted, each its own change.

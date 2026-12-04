@@ -41,6 +41,7 @@ from stevin.model.change import Change
 from stevin.model.plan import Plan, Step, fingerprint, policies_read
 from stevin.model.policy import Policy
 from stevin.model.view import Relation
+from stevin.review import CODES
 
 #: Risk classes whose steps get a restore point recorded before they run.
 RECORD_VERSION_FOR = frozenset({"destructive", "rewrite"})
@@ -48,6 +49,18 @@ RECORD_VERSION_FOR = frozenset({"destructive", "rewrite"})
 
 class ExecutionError(StevinError):
     """A refusal: nothing ran, and the reason is in the message."""
+
+
+class ReviewRefused(ExecutionError):
+    """A review finding the project calls an error is in the plan.
+
+    `codes` names them. Nothing ran: lower the code in `review:` in stevin.yml,
+    or allow it for the table with `nolint:` in its spec, and plan again.
+    """
+
+    def __init__(self, message: str, codes: tuple[str, ...] = ()) -> None:
+        super().__init__(message)
+        self.codes = codes
 
 
 class DestructiveRefused(ExecutionError):
@@ -397,6 +410,19 @@ class Executor:
         return version, None
 
     def _refuse_unrunnable(self, plan: Plan, *, allow_destructive: bool) -> None:
+        stopping = [finding for finding in plan.findings if finding.severity == "error"]
+        if stopping:
+            described = "\n".join(
+                f"  {finding.code} step {finding.step} on {finding.table}: "
+                f"{CODES[finding.code].title}"
+                for finding in stopping
+            )
+            raise ReviewRefused(
+                f"this plan has findings this project calls errors:\n{described}\n"
+                "Allow one for its table with `nolint:` in the spec, or lower it "
+                "under `review:` in stevin.yml, and plan again.",
+                tuple(sorted({finding.code for finding in stopping})),
+            )
         missing = [step for step in plan.steps if step.sql is None]
         if missing:
             described = "\n".join(

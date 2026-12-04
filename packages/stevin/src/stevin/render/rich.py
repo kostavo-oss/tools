@@ -33,6 +33,7 @@ from stevin.render.labels import (
     policy_line,
     table_verb,
 )
+from stevin.review import CODES
 
 RISK_STYLE: dict[Risk, str] = {
     "meta": "dim",
@@ -136,6 +137,29 @@ def render_plan(plan: Plan, console: Console) -> None:
                 f"⚠ Step {', '.join(map(str, unrunnable))} can't be generated: `apply` "
                 "will refuse this plan. See the notes above.",
                 style="yellow",
+            )
+        )
+    _render_review(plan, console)
+
+
+def _render_review(plan: Plan, console: Console) -> None:
+    """The review findings, one line each: code, step, table, what (`stevin.review`)."""
+    if not plan.findings:
+        return
+    console.print()
+    console.print(Text("Review:", style="bold"))
+    for finding in plan.findings:
+        if finding.allowed:
+            mark, style, said = "·", "dim", " (allowed by nolint)"
+        elif finding.severity == "error":
+            mark, style, said = "✗", "red", " — an error: `apply` refuses"
+        else:
+            mark, style, said = "!", "yellow", ""
+        console.print(
+            Text(
+                f"  {mark} {finding.code}  step {finding.step}  "
+                f"{display_name(finding.table)}: {CODES[finding.code].title}{said}",
+                style=style,
             )
         )
 

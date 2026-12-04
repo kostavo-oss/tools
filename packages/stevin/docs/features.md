@@ -511,6 +511,17 @@ strict schema it's dropped, as a `destructive` step `apply` won't run without
 
 [Additive and strict schemas →](safety.md#additive-and-strict-schemas)
 
+## Review codes
+
+A plan names what a reviewer should look at with a code that stays: `DS102` drops a
+column, `BC101` renames a table, `LK101` locks a Postgres table. `review:` in
+stevin.yml makes a code an error, which `apply` refuses; `nolint:` in a spec allows one
+for its table.
+
+![A dropped column made an error, and one table allowed it](assets/screens/feature-review.svg)
+
+[Review codes →](review.md)
+
 ## Import
 
 Most schemas exist before stevin does. `import` writes a spec for everything in one,

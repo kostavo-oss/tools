@@ -8,6 +8,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Review findings.** A plan names what a reviewer should look at with a code that
+  stays: `DS102` drops a column, `BC101` renames a table, `MF101` makes a column NOT
+  NULL, `RW101` rewrites, `LK101` locks a Postgres table, and more. `review:` in
+  stevin.yml makes a code an error (then `apply` refuses) or switches it off; `nolint:`
+  in a table's spec allows a code for that table. Shown in the terminal, the
+  pull-request comment and the plan file. See *Review codes* in the docs.
+
 - **Postgres and Lakebase targets.** A target with `engine: postgres` plans and applies
   the same specs against a Postgres database, reached through libpq's environment
   (`PGHOST`, `PGUSER`, `PGPASSWORD`, …; for Lakebase an OAuth token). Tables, columns,

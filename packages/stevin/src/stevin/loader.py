@@ -43,6 +43,7 @@ from stevin.contract import (
 from stevin.errors import StevinError
 from stevin.manage import ASPECT_OF, EVERYTHING, MANAGEABLE, Manage, strip
 from stevin.model.function import Function, Parameter
+from stevin.model.plan import Severity as ReviewSeverity
 from stevin.model.schema import Schema
 from stevin.model.table import (
     MAINTAINED_PROPERTIES,
@@ -85,6 +86,7 @@ from stevin.owned import (
     dbt_refusal,
     read_manifest,
 )
+from stevin.review import CODES, SEVERITIES
 from stevin.sql import (
     FUNCTION_PRIVILEGES,
     POSTGRES_TABLE_PRIVILEGES,
@@ -296,6 +298,8 @@ class Project:
     contract_roles: tuple[tuple[str, tuple[str, ...]], ...] | None = None
     #: Where each role was written, for a message about one of them.
     contract_roles_locs: tuple[tuple[str, Loc], ...] = ()
+    #: `review:` — a severity per review code (`stevin.review`).
+    review: tuple[tuple[str, ReviewSeverity], ...] = ()
 
     @classmethod
     def load(cls, path: Path | str, environ: Mapping[str, str] | None = None) -> Project:
@@ -1098,6 +1102,7 @@ TABLE_KEYS = {
     "renamed_from",
     "owner",
     "partitioned_by",
+    "nolint",
 }
 
 
@@ -1505,6 +1510,7 @@ def _read_table(ctx: _Ctx, node: Node, items: dict[str, tuple[Node, Loc]]) -> Ta
         cluster_by=cluster_by,
         cluster_auto=cluster_auto,
         partitioned_by=partitioned_by,
+        nolint=_read_nolint(ctx, items["nolint"][0]) if "nolint" in items else (),
         properties=properties,
         tags=tags,
         constraints=constraints,
@@ -1926,6 +1932,7 @@ CONFIG_KEYS = {
     "owned_elsewhere",
     "dbt",
     "contract_roles",
+    "review",
 }
 DBT_KEYS = {"manifest"}
 TARGET_KEYS = {
@@ -2120,7 +2127,48 @@ def load_project(path: Path, environ: Mapping[str, str] | None = None) -> Projec
         dbt_manifest=dbt_manifest,
         contract_roles=tuple(contract_roles) if contract_roles is not None else None,
         contract_roles_locs=tuple(contract_roles_locs),
+        review=_read_review(ctx, items["review"][0]) if "review" in items else (),
     )
+
+
+def _read_review(ctx: _Ctx, node: Node) -> tuple[tuple[str, ReviewSeverity], ...]:
+    """`review:` — a review code to `error`, `warning` or `off`."""
+    out: list[tuple[str, ReviewSeverity]] = []
+    for code, (value, loc) in _mapping(ctx, node, "review").items():
+        if code not in CODES:
+            raise SpecError(
+                f"review: {code!r} is not a review code (they are {', '.join(CODES)})",
+                loc,
+            )
+        # YAML 1.1 reads a bare `off` as false: that is what it means here.
+        if isinstance(value, ScalarNode) and value.value.lower() in {
+            "off",
+            "false",
+            "no",
+        }:
+            severity = "off"
+        else:
+            severity = _string(ctx, value, code)
+        if severity not in SEVERITIES:
+            raise SpecError(
+                f"review: {code} must be one of {', '.join(SEVERITIES)}, "
+                f"not {severity!r}",
+                ctx.loc(value),
+            )
+        out.append((code, severity))
+    return tuple(out)
+
+
+def _read_nolint(ctx: _Ctx, node: Node) -> tuple[str, ...]:
+    """`nolint:` on a table — review codes this table's plan may raise."""
+    codes = _string_list(ctx, node, "nolint")
+    for code in codes:
+        if code not in CODES:
+            raise SpecError(
+                f"nolint: {code!r} is not a review code (they are {', '.join(CODES)})",
+                ctx.loc(node),
+            )
+    return tuple(codes)
 
 
 def _defaults(ctx: _Ctx, items: dict[str, tuple[Node, Loc]]) -> list[bool]:

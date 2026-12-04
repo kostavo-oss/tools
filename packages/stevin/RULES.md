@@ -20,8 +20,8 @@ so is in [DECISIONS.md](DECISIONS.md), how stevin works in
 Areas: `OWN` what stevin may touch, `RISK` what a step may cost, `PLAN` how a plan is
 made, `APL` what `apply` promises, `RW` a rewrite, `SQL` the statements, `ACC` access,
 `SPEC` what a spec may say, `DBX` what is assumed of Databricks, `TEST` the tests
-themselves, `PG` a Postgres target, `NAME` the names from when this was deltaplan,
-`ACT` the GitHub Action.
+themselves, `PG` a Postgres target, `REV` review findings, `NAME` the names from
+when this was deltaplan, `ACT` the GitHub Action.
 
 ## OWN — what stevin may touch
 
@@ -421,6 +421,36 @@ DDL is not transactional across statements, so there is no rollback. There is th
   `tests/unit/test_postgres.py::test_lakebase_names_one_endpoint_or_one_instance`,
   `tests/unit/test_postgres.py::test_lakebase_host_user_and_token_come_from_the_workspace`,
   `tests/unit/test_postgres.py::test_a_lakebase_endpoint_without_a_host_is_said`.
+
+## REV — review findings
+
+- **REV-1** — Every step a reviewer should look at raises a finding with a code that
+  never changes meaning (`review.CODES`): DS for what is destroyed, BC for a name or
+  access something else may depend on, MF for rows that may not fit, RW for a rewrite,
+  LK for a Postgres lock. A code about the change itself is raised once, by the change's
+  last step — the one that renames or drops.
+  Held by: `tests/unit/test_review.py::test_a_dropped_column_is_ds102_on_the_step_that_drops_it`,
+  `tests/unit/test_review.py::test_a_change_that_takes_two_steps_is_one_finding`,
+  `tests/unit/test_review.py::test_a_lock_on_postgres_is_lk101`.
+- **REV-2** — Every code is a warning until the project says otherwise; `review:` in
+  stevin.yml makes a code an `error`, a `warning`, or `off` (left out of plans). An
+  unknown code or severity is refused when the project is read.
+  Held by: `tests/unit/test_review.py::test_no_code_is_an_error_until_a_project_says_so`,
+  `tests/unit/test_review.py::test_a_project_makes_a_code_an_error_or_switches_it_off`,
+  `tests/unit/test_review.py::test_review_and_nolint_are_read_and_checked`.
+- **REV-3** — `nolint:` on a table's spec lists codes that table's steps may raise: the
+  finding stays in the plan, marked allowed, and is never an error. It is spec-only and
+  not part of a plan's fingerprints.
+  Held by: `tests/unit/test_review.py::test_nolint_keeps_the_finding_and_takes_the_error_away`,
+  `tests/unit/test_review.py::test_review_and_nolint_are_read_and_checked`.
+- **REV-4** — `apply` refuses a plan with an error finding before anything runs, and
+  names the codes.
+  Held by: `tests/unit/test_review.py::test_an_error_stops_the_apply_before_anything_runs`.
+- **REV-5** — A plan carries its findings: into a plan file and back, into the
+  terminal and into the pull-request comment, where an error is a caution. A plan file
+  an earlier version wrote reads back with none.
+  Held by: `tests/unit/test_review.py::test_findings_go_into_a_plan_file_and_come_back`,
+  `tests/unit/test_review.py::test_the_pull_request_comment_says_what_stops_the_apply`.
 
 ## NAME and ACT
 

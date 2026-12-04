@@ -48,6 +48,7 @@ from stevin.owned import DBT, OwnedError, Owners, dbt_refusal, is_dlt_schema
 from stevin.planner import build_plan
 from stevin.planning import PlanningError, cycles, plan_tables
 from stevin.probes import Result
+from stevin.review import review
 
 
 def plan(
@@ -110,7 +111,7 @@ def plan(
             )
         relations = prepare(relations)
         build = build_postgres_plan
-    return plan_tables(
+    made = plan_tables(
         relations,
         connection.introspector(project.manage, parallel),
         target=target.name,
@@ -124,6 +125,14 @@ def plan(
         owners=owners,
         build=build,
     )
+    # What a reviewer should look at, by the project's rules and each spec's
+    # `nolint:` (stevin.review). Part of the plan, so a plan file carries them.
+    nolint = {
+        relation.name: relation.nolint
+        for relation in relations
+        if isinstance(relation, Table) and relation.nolint
+    }
+    return replace(made, findings=review(made, dict(project.review), nolint))
 
 
 def drift(

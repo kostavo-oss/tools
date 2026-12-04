@@ -191,6 +191,25 @@
             ]
           }
         },
+        "nolint": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "DS101",
+              "DS102",
+              "DS103",
+              "BC101",
+              "BC102",
+              "BC103",
+              "BC104",
+              "MF101",
+              "MF102",
+              "RW101",
+              "LK101"
+            ]
+          },
+          "description": "Review codes this table's plans may raise without stopping an apply: still shown, never an error."
+        },
         "owner": {
           "type": "string",
           "minLength": 1,

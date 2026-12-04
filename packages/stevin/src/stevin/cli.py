@@ -34,6 +34,7 @@ from stevin.executor import (
     DestructiveRefused,
     ExecutionError,
     ExecutionResult,
+    ReviewRefused,
     StalePlan,
 )
 from stevin.history import HistoryStore, NoHistory
@@ -1356,6 +1357,9 @@ def apply(
             allow_destructive=allow_destructive,
             observer=partial(_show_step, width=number_width(built)),
         )
+    except ReviewRefused as error:
+        err.print(f"[red]{escape(str(error))}[/]")
+        raise typer.Exit(NOT_ALLOWED) from error
     except DestructiveRefused as error:
         # The refusal is the library's; the flag that lifts it is this CLI's.
         err.print(f"[red]{escape(str(error))} Re-run with --allow-destructive.[/]")
