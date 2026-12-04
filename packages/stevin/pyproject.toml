@@ -39,6 +39,10 @@ dependencies = [
     "typer>=0.17.5",
 ]
 
+[project.optional-dependencies]
+# Lakebase and other Postgres targets (`engine: postgres` in stevin.yml).
+postgres = ["psycopg[binary]>=3.2"]
+
 [project.urls]
 Homepage = "https://github.com/kostavo-oss/tools"
 Documentation = "https://kostavo-oss.github.io/tools/stevin/"

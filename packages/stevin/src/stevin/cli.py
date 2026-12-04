@@ -15,7 +15,7 @@ from dataclasses import replace
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 
 import typer
 from rich.console import Console
@@ -34,6 +34,7 @@ from stevin.executor import (
     DestructiveRefused,
     ExecutionError,
     ExecutionResult,
+    ReviewRefused,
     StalePlan,
 )
 from stevin.history import HistoryStore, NoHistory
@@ -1356,6 +1357,9 @@ def apply(
             allow_destructive=allow_destructive,
             observer=partial(_show_step, width=number_width(built)),
         )
+    except ReviewRefused as error:
+        err.print(f"[red]{escape(str(error))}[/]")
+        raise typer.Exit(NOT_ALLOWED) from error
     except DestructiveRefused as error:
         # The refusal is the library's; the flag that lifts it is this CLI's.
         err.print(f"[red]{escape(str(error))} Re-run with --allow-destructive.[/]")
@@ -1739,6 +1743,8 @@ def _connect(
     warehouse_id: str | None, target: Target | None, profile: str | None = None
 ) -> Connection:
     """A workspace and a warehouse, or a red line and exit 1."""
+    if target is not None and target.engine == "postgres":
+        return _connect_postgres(target, profile)
     where = workspace_named(target, profile)
     try:
         with _waiting_for(f"Connecting to the Databricks workspace ({where})…"):
@@ -1758,6 +1764,25 @@ def _connect(
             err.print(
                 "Set `profile:` on the target, pass --profile, or export "
                 "DATABRICKS_HOST and a token."
+            )
+        raise typer.Exit(1) from error
+
+
+def _connect_postgres(target: Target, profile: str | None = None) -> Connection:
+    """A Postgres database — a Lakebase one through the workspace, any other
+    through libpq's environment — or a red line and exit 1."""
+    from stevin.postgres.connect import PostgresConnection
+
+    try:
+        with _waiting_for("Connecting to Postgres…"):
+            # answers what a Connection answers, for plan and apply (duck-typed)
+            return cast("Connection", PostgresConnection.from_target(target, profile))
+    except NotConnected as error:
+        err.print(f"[red]{escape(str(error))}[/]")
+        if target.lakebase is None:
+            err.print(
+                "Set PGHOST, PGDATABASE, PGUSER and PGPASSWORD, or name a Lakebase "
+                "database with `lakebase:` on the target."
             )
         raise typer.Exit(1) from error
 

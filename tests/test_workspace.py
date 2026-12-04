@@ -21,7 +21,7 @@ def test_the_workspace_lists_every_package_and_nothing_else() -> None:
     excluded = config["tool"]["uv"]["workspace"]["exclude"]
     assert excluded == ["packages/stevin/deltaplan-shim"]
     assert set(config["project"]["dependencies"]) == {
-        "stevin",
+        "stevin[postgres]",
         "lely",
         "leeghwater[keyvault]",
         "caland",

@@ -1,4 +1,4 @@
-<svg class="rich-terminal" viewBox="0 0 994 367.2" xmlns="http://www.w3.org/2000/svg">
+<svg class="rich-terminal" viewBox="0 0 994 464.79999999999995" xmlns="http://www.w3.org/2000/svg">
     <!-- Generated with Rich https://www.textualize.io -->
     <style>
 
@@ -44,7 +44,7 @@
 
     <defs>
     <clipPath id="dp-feature-renames-clip-terminal">
-      <rect x="0" y="0" width="975.0" height="316.2" />
+      <rect x="0" y="0" width="975.0" height="413.79999999999995" />
     </clipPath>
     <clipPath id="dp-feature-renames-line-0">
     <rect x="0" y="1.5" width="976" height="24.65"/>
@@ -82,9 +82,21 @@
 <clipPath id="dp-feature-renames-line-11">
     <rect x="0" y="269.9" width="976" height="24.65"/>
             </clipPath>
+<clipPath id="dp-feature-renames-line-12">
+    <rect x="0" y="294.3" width="976" height="24.65"/>
+            </clipPath>
+<clipPath id="dp-feature-renames-line-13">
+    <rect x="0" y="318.7" width="976" height="24.65"/>
+            </clipPath>
+<clipPath id="dp-feature-renames-line-14">
+    <rect x="0" y="343.1" width="976" height="24.65"/>
+            </clipPath>
+<clipPath id="dp-feature-renames-line-15">
+    <rect x="0" y="367.5" width="976" height="24.65"/>
+            </clipPath>
     </defs>
 
-    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="992" height="365.2" rx="8"/><text class="dp-feature-renames-title" fill="#c5c8c6" text-anchor="middle" x="496" y="27">stevin</text>
+    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="992" height="462.8" rx="8"/><text class="dp-feature-renames-title" fill="#c5c8c6" text-anchor="middle" x="496" y="27">stevin</text>
             <g transform="translate(26,22)">
             <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
             <circle cx="22" cy="0" r="7" fill="#febc2e"/>
@@ -107,6 +119,10 @@
 </text><text class="dp-feature-renames-r7" x="48.8" y="264" textLength="36.6" clip-path="url(#dp-feature-renames-line-10)">3.&#160;</text><text class="dp-feature-renames-r3" x="85.4" y="264" textLength="353.8" clip-path="url(#dp-feature-renames-line-10)">RENAME&#160;COLUMN&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;</text><text class="dp-feature-renames-r7" x="439.2" y="264" textLength="73.2" clip-path="url(#dp-feature-renames-line-10)">[meta]</text><text class="dp-feature-renames-r3" x="976" y="264" textLength="12.2" clip-path="url(#dp-feature-renames-line-10)">
 </text><text class="dp-feature-renames-r3" x="976" y="288.4" textLength="12.2" clip-path="url(#dp-feature-renames-line-11)">
 </text><text class="dp-feature-renames-r2" x="0" y="312.8" textLength="829.6" clip-path="url(#dp-feature-renames-line-12)">Plan:&#160;0&#160;add,&#160;1&#160;change,&#160;0&#160;destroy&#160;·&#160;3&#160;steps&#160;·&#160;0&#160;rewrites&#160;·&#160;2&#160;warnings</text><text class="dp-feature-renames-r3" x="976" y="312.8" textLength="12.2" clip-path="url(#dp-feature-renames-line-12)">
+</text><text class="dp-feature-renames-r3" x="976" y="337.2" textLength="12.2" clip-path="url(#dp-feature-renames-line-13)">
+</text><text class="dp-feature-renames-r2" x="0" y="361.6" textLength="85.4" clip-path="url(#dp-feature-renames-line-14)">Review:</text><text class="dp-feature-renames-r3" x="976" y="361.6" textLength="12.2" clip-path="url(#dp-feature-renames-line-14)">
+</text><text class="dp-feature-renames-r8" x="0" y="386" textLength="585.6" clip-path="url(#dp-feature-renames-line-15)">&#160;&#160;!&#160;BC101&#160;&#160;step&#160;1&#160;&#160;sales.orders:&#160;renames&#160;a&#160;table</text><text class="dp-feature-renames-r3" x="976" y="386" textLength="12.2" clip-path="url(#dp-feature-renames-line-15)">
+</text><text class="dp-feature-renames-r8" x="0" y="410.4" textLength="597.8" clip-path="url(#dp-feature-renames-line-16)">&#160;&#160;!&#160;BC102&#160;&#160;step&#160;3&#160;&#160;sales.orders:&#160;renames&#160;a&#160;column</text><text class="dp-feature-renames-r3" x="976" y="410.4" textLength="12.2" clip-path="url(#dp-feature-renames-line-16)">
 </text>
     </g>
     </g>

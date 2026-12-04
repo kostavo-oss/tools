@@ -336,6 +336,9 @@ class Table(Securable):
     #: already says what is wanted, and a plan saved by an earlier version
     #: stays one that can be applied.
     own_grants: tuple[Grant, ...] | None = field(default=None, compare=False, repr=False)
+    #: Review codes this table's spec allows (`nolint:`, `stevin.review`):
+    #: spec-only, so out of comparison and the repr a plan's fingerprints hash.
+    nolint: tuple[str, ...] = field(default=(), compare=False, repr=False)
 
     def __post_init__(self) -> None:
         sort_governance(self)

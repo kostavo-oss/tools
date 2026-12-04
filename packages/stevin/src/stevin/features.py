@@ -233,6 +233,14 @@ FEATURES: tuple[Feature, ...] = (
     ),
     Feature(
         "Tables",
+        "Review codes this table allows (`nolint`)",
+        True,
+        False,
+        None,
+        "a stevin hint; SQL has no way to say it",
+    ),
+    Feature(
+        "Tables",
         "Conversions and backfills (`using`)",
         True,
         False,

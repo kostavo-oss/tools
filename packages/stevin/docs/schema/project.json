@@ -83,6 +83,32 @@
       },
       "description": "Whose tables are whose: catalog.schema.table patterns, * for any part, to an owner \u2014 dbt, dlt, a team's name, or unknown. A ${\u2026} reference is one part. dbt's are refused; the others may be governed."
     },
+    "review": {
+      "type": "object",
+      "description": "A review code to error, warning or off. An error stops `apply`; off leaves the code out of plans.",
+      "propertyNames": {
+        "enum": [
+          "DS101",
+          "DS102",
+          "DS103",
+          "BC101",
+          "BC102",
+          "BC103",
+          "BC104",
+          "MF101",
+          "MF102",
+          "RW101",
+          "LK101"
+        ]
+      },
+      "additionalProperties": {
+        "enum": [
+          "error",
+          "warning",
+          "off"
+        ]
+      }
+    },
     "schemas": {
       "type": "object",
       "description": "Per-schema mode, keyed catalog.schema. A ${\u2026} reference is one part.",
@@ -108,6 +134,32 @@
           "default": {
             "type": "boolean",
             "description": "Used when -t is left out."
+          },
+          "engine": {
+            "enum": [
+              "databricks",
+              "postgres"
+            ],
+            "description": "databricks (the default), or postgres for Lakebase."
+          },
+          "lakebase": {
+            "type": "object",
+            "description": "A Lakebase database, reached through the workspace.",
+            "additionalProperties": false,
+            "properties": {
+              "endpoint": {
+                "type": "string",
+                "description": "Autoscaling: projects/<p>/branches/<b>/endpoints/<e>."
+              },
+              "instance": {
+                "type": "string",
+                "description": "A Provisioned instance."
+              },
+              "database": {
+                "type": "string",
+                "description": "The Postgres database; databricks_postgres by default."
+              }
+            }
           },
           "mode": {
             "enum": [

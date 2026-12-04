@@ -1,4 +1,4 @@
-<svg class="rich-terminal" viewBox="0 0 994 342.79999999999995" xmlns="http://www.w3.org/2000/svg">
+<svg class="rich-terminal" viewBox="0 0 994 416.0" xmlns="http://www.w3.org/2000/svg">
     <!-- Generated with Rich https://www.textualize.io -->
     <style>
 
@@ -44,7 +44,7 @@
 
     <defs>
     <clipPath id="dp-tour-drift-clip-terminal">
-      <rect x="0" y="0" width="975.0" height="291.79999999999995" />
+      <rect x="0" y="0" width="975.0" height="365.0" />
     </clipPath>
     <clipPath id="dp-tour-drift-line-0">
     <rect x="0" y="1.5" width="976" height="24.65"/>
@@ -79,9 +79,18 @@
 <clipPath id="dp-tour-drift-line-10">
     <rect x="0" y="245.5" width="976" height="24.65"/>
             </clipPath>
+<clipPath id="dp-tour-drift-line-11">
+    <rect x="0" y="269.9" width="976" height="24.65"/>
+            </clipPath>
+<clipPath id="dp-tour-drift-line-12">
+    <rect x="0" y="294.3" width="976" height="24.65"/>
+            </clipPath>
+<clipPath id="dp-tour-drift-line-13">
+    <rect x="0" y="318.7" width="976" height="24.65"/>
+            </clipPath>
     </defs>
 
-    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="992" height="340.8" rx="8"/><text class="dp-tour-drift-title" fill="#c5c8c6" text-anchor="middle" x="496" y="27">stevin</text>
+    <rect fill="#292929" stroke="rgba(255,255,255,0.35)" stroke-width="1" x="1" y="1" width="992" height="414" rx="8"/><text class="dp-tour-drift-title" fill="#c5c8c6" text-anchor="middle" x="496" y="27">stevin</text>
             <g transform="translate(26,22)">
             <circle cx="0" cy="0" r="7" fill="#ff5f57"/>
             <circle cx="22" cy="0" r="7" fill="#febc2e"/>
@@ -101,8 +110,11 @@
 </text><text class="dp-tour-drift-r7" x="0" y="190.8" textLength="963.8" clip-path="url(#dp-tour-drift-line-7)">&#160;&#160;·&#160;renamed_from&#160;&#x27;cust_id&#x27;&#160;on&#160;customer_ref&#160;has&#160;done&#160;its&#160;job&#160;—&#160;it&#160;can&#160;be&#160;removed</text><text class="dp-tour-drift-r3" x="976" y="190.8" textLength="12.2" clip-path="url(#dp-tour-drift-line-7)">
 </text><text class="dp-tour-drift-r3" x="976" y="215.2" textLength="12.2" clip-path="url(#dp-tour-drift-line-8)">
 </text><text class="dp-tour-drift-r2" x="0" y="239.6" textLength="817.4" clip-path="url(#dp-tour-drift-line-9)">Plan:&#160;0&#160;add,&#160;1&#160;change,&#160;0&#160;destroy&#160;·&#160;2&#160;steps&#160;·&#160;0&#160;rewrites&#160;·&#160;1&#160;warning</text><text class="dp-tour-drift-r3" x="976" y="239.6" textLength="12.2" clip-path="url(#dp-tour-drift-line-9)">
-</text><text class="dp-tour-drift-r6" x="0" y="264" textLength="85.4" clip-path="url(#dp-tour-drift-line-10)">Drift:&#160;</text><text class="dp-tour-drift-r4" x="85.4" y="264" textLength="12.2" clip-path="url(#dp-tour-drift-line-10)">1</text><text class="dp-tour-drift-r6" x="97.6" y="264" textLength="353.8" clip-path="url(#dp-tour-drift-line-10)">&#160;table&#160;differs&#160;from&#160;its&#160;spec.</text><text class="dp-tour-drift-r3" x="451.4" y="264" textLength="524.6" clip-path="url(#dp-tour-drift-line-10)">&#160;Run&#160;`stevin&#160;plan`&#160;to&#160;see&#160;how&#160;to&#160;bring&#160;them</text><text class="dp-tour-drift-r3" x="976" y="264" textLength="12.2" clip-path="url(#dp-tour-drift-line-10)">
-</text><text class="dp-tour-drift-r3" x="0" y="288.4" textLength="61" clip-path="url(#dp-tour-drift-line-11)">back.</text><text class="dp-tour-drift-r3" x="976" y="288.4" textLength="12.2" clip-path="url(#dp-tour-drift-line-11)">
+</text><text class="dp-tour-drift-r3" x="976" y="264" textLength="12.2" clip-path="url(#dp-tour-drift-line-10)">
+</text><text class="dp-tour-drift-r2" x="0" y="288.4" textLength="85.4" clip-path="url(#dp-tour-drift-line-11)">Review:</text><text class="dp-tour-drift-r3" x="976" y="288.4" textLength="12.2" clip-path="url(#dp-tour-drift-line-11)">
+</text><text class="dp-tour-drift-r6" x="0" y="312.8" textLength="817.4" clip-path="url(#dp-tour-drift-line-12)">&#160;&#160;!&#160;MF102&#160;&#160;step&#160;2&#160;&#160;sales.orders:&#160;adds&#160;a&#160;constraint&#160;to&#160;existing&#160;rows</text><text class="dp-tour-drift-r3" x="976" y="312.8" textLength="12.2" clip-path="url(#dp-tour-drift-line-12)">
+</text><text class="dp-tour-drift-r6" x="0" y="337.2" textLength="85.4" clip-path="url(#dp-tour-drift-line-13)">Drift:&#160;</text><text class="dp-tour-drift-r4" x="85.4" y="337.2" textLength="12.2" clip-path="url(#dp-tour-drift-line-13)">1</text><text class="dp-tour-drift-r6" x="97.6" y="337.2" textLength="353.8" clip-path="url(#dp-tour-drift-line-13)">&#160;table&#160;differs&#160;from&#160;its&#160;spec.</text><text class="dp-tour-drift-r3" x="451.4" y="337.2" textLength="524.6" clip-path="url(#dp-tour-drift-line-13)">&#160;Run&#160;`stevin&#160;plan`&#160;to&#160;see&#160;how&#160;to&#160;bring&#160;them</text><text class="dp-tour-drift-r3" x="976" y="337.2" textLength="12.2" clip-path="url(#dp-tour-drift-line-13)">
+</text><text class="dp-tour-drift-r3" x="0" y="361.6" textLength="61" clip-path="url(#dp-tour-drift-line-14)">back.</text><text class="dp-tour-drift-r3" x="976" y="361.6" textLength="12.2" clip-path="url(#dp-tour-drift-line-14)">
 </text>
     </g>
     </g>

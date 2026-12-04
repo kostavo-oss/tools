@@ -32,6 +32,7 @@ from stevin.render.labels import (
     policy_line,
     table_verb,
 )
+from stevin.review import CODES
 
 #: GitHub refuses comments longer than 65,536 characters. Leave room.
 COMMENT_LIMIT = 60_000
@@ -96,6 +97,7 @@ def _render(
     else:
         lines += [f"**{plan.summary}**", ""]
         lines += _alerts(plan)
+        lines += _review(plan)
     lines += _cautions(plan)
 
     for diff in changed:
@@ -112,6 +114,7 @@ def _render_summary_only(plan: Plan, heading: str) -> str:
     lines = [marker(heading, plan.target), _title(plan, heading), ""]
     lines += [f"**{plan.summary}**", ""]
     lines += _alerts(plan)
+    lines += _review(plan)
     lines += _cautions(plan)
     lines += ["| Table | | Steps |", "|---|---|--:|"]
     for diff in plan.diffs:
@@ -180,6 +183,46 @@ def _alerts(plan: Plan) -> list[str]:
             "will refuse this plan. See the notes below.",
             "",
         ]
+    return lines
+
+
+def _review(plan: Plan) -> list[str]:
+    """The review findings as a table, opened when one is an error."""
+    if not plan.findings:
+        return []
+    errors = [f for f in plan.findings if f.severity == "error" and not f.allowed]
+    warnings = len(plan.findings) - len(errors)
+    head = ", ".join(
+        part
+        for part in (
+            count(len(errors), "error") if errors else "",
+            count(warnings, "warning") if warnings else "",
+        )
+        if part
+    )
+    lines: list[str] = []
+    if errors:
+        codes = ", ".join(sorted({f.code for f in errors}))
+        lines += [
+            "> [!CAUTION]",
+            f"> Review: {codes} {'is' if len(errors) == 1 else 'are'} an error in this "
+            "project, so `apply` refuses this plan.",
+            "",
+        ]
+    lines += [
+        "<details open>" if errors else "<details>",
+        f"<summary>Review · {head}</summary>",
+        "",
+        "| Code | Step | Table | What | |",
+        "|---|--:|---|---|---|",
+    ]
+    for f in plan.findings:
+        said = "allowed by `nolint`" if f.allowed else f.severity
+        lines.append(
+            f"| `{f.code}` | {f.step} | {_code(_cell(display_name(f.table)))} "
+            f"| {_cell(CODES[f.code].title)} | {said} |"
+        )
+    lines += ["", "</details>", ""]
     return lines
 
 

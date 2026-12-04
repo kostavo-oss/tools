@@ -9,7 +9,7 @@ requires-python = ">=3.11"
 # Every member, so one `uv sync` installs them all into the one .venv and
 # `uv run stevin` (or lely, caland) works from anywhere in the repo.
 dependencies = [
-    "stevin",
+    "stevin[postgres]",
     "lely",
     "leeghwater[keyvault]",
     "caland",
