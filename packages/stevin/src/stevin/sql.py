@@ -220,6 +220,12 @@ SCHEMA_PRIVILEGES: frozenset[str] = frozenset(
 VOLUME_PRIVILEGES: frozenset[str] = frozenset(
     {"ALL PRIVILEGES", "APPLY TAG", "MANAGE", "READ VOLUME", "WRITE VOLUME"}
 )
+#: A Postgres table's own privileges, beside the Unity Catalog ones, for a
+#: target with `engine: postgres`.
+#: https://www.postgresql.org/docs/current/ddl-priv.html
+POSTGRES_TABLE_PRIVILEGES: frozenset[str] = frozenset(
+    {"INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN"}
+)
 KNOWN_PRIVILEGES: frozenset[str] = (
     TABLE_PRIVILEGES | FUNCTION_PRIVILEGES | SCHEMA_PRIVILEGES | VOLUME_PRIVILEGES
 )

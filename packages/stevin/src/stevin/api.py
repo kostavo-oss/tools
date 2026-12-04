@@ -45,6 +45,7 @@ from stevin.model.table import Table
 from stevin.model.view import Relation, View
 from stevin.model.volume import Volume
 from stevin.owned import DBT, OwnedError, Owners, dbt_refusal, is_dlt_schema
+from stevin.planner import build_plan
 from stevin.planning import PlanningError, cycles, plan_tables
 from stevin.probes import Result
 
@@ -96,8 +97,21 @@ def plan(
     if refused:
         raise PlanningError("\n".join(f"{d.where}: {d.message}" for d in refused))
     chosen = _selector(select, [relation.name for relation in specs.relations])
+    relations = list(specs.relations)
+    build = build_plan
+    if target.engine == "postgres":
+        # here, not at the top: a Databricks-only install has no psycopg
+        from stevin.postgres.connect import prepare
+        from stevin.postgres.planner import build_postgres_plan
+
+        if clone:
+            raise PlanningError(
+                "--clone makes a Delta shallow clone, and a Postgres target has none"
+            )
+        relations = prepare(relations)
+        build = build_postgres_plan
     return plan_tables(
-        specs.relations,
+        relations,
         connection.introspector(project.manage, parallel),
         target=target.name,
         tool_version=package_version(),
@@ -108,6 +122,7 @@ def plan(
         owned_elsewhere=target.owned_by_the_bundle(),
         manage=project.manage,
         owners=owners,
+        build=build,
     )
 
 
@@ -472,6 +487,10 @@ def history_for(
     checks `project.history_schema_for(target)` and says so itself.
     """
     if project is None or target is None:
+        return NoHistory()
+    if getattr(connection, "engine", "databricks") == "postgres":
+        # The history tables are Delta tables. Not kept yet for Postgres: a run
+        # there records nothing and takes no lock, as without a history schema.
         return NoHistory()
     schema = project.history_schema_for(target)
     if not schema:

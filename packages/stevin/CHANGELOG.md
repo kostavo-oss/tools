@@ -8,6 +8,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Postgres and Lakebase targets.** A target with `engine: postgres` plans and applies
+  the same specs against a Postgres database, reached through libpq's environment
+  (`PGHOST`, `PGUSER`, `PGPASSWORD`, …; for Lakebase an OAuth token). Tables, columns,
+  NOT NULL, comments, primary keys, checks, foreign keys, grants and a row filter (as a
+  row-level security policy) are planned with their risk; a step that locks a table
+  says so, and one that would fail on the rows there is refused before it runs. A data
+  contract reads for Postgres too, `physicalType: uuid` and all. Install with
+  `stevin[postgres]`. What only Unity Catalog has is refused up front, all of it at
+  once. See *Postgres and Lakebase* in the docs.
+
 - **A page on Liquibase and Flyway.** *Why not Liquibase or Flyway* says how a migration
   tool and stevin differ, what each does on Databricks, and when a migration tool is the
   better choice.

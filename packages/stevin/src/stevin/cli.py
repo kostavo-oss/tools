@@ -15,7 +15,7 @@ from dataclasses import replace
 from enum import StrEnum
 from functools import partial
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, cast
 
 import typer
 from rich.console import Console
@@ -1739,6 +1739,8 @@ def _connect(
     warehouse_id: str | None, target: Target | None, profile: str | None = None
 ) -> Connection:
     """A workspace and a warehouse, or a red line and exit 1."""
+    if target is not None and target.engine == "postgres":
+        return _connect_postgres(target)
     where = workspace_named(target, profile)
     try:
         with _waiting_for(f"Connecting to the Databricks workspace ({where})…"):
@@ -1759,6 +1761,23 @@ def _connect(
                 "Set `profile:` on the target, pass --profile, or export "
                 "DATABRICKS_HOST and a token."
             )
+        raise typer.Exit(1) from error
+
+
+def _connect_postgres(target: Target) -> Connection:
+    """A Postgres database through libpq's environment, or a red line and exit 1."""
+    from stevin.postgres.connect import PostgresConnection
+
+    try:
+        with _waiting_for("Connecting to Postgres…"):
+            # answers what a Connection answers, for plan and apply (duck-typed)
+            return cast("Connection", PostgresConnection.from_target(target))
+    except NotConnected as error:
+        err.print(f"[red]{escape(str(error))}[/]")
+        err.print(
+            "Set PGHOST, PGDATABASE, PGUSER and PGPASSWORD (for Lakebase: an OAuth "
+            "token from `databricks database generate-database-credential`)."
+        )
         raise typer.Exit(1) from error
 
 

@@ -88,8 +88,10 @@ src/stevin/
   api.py, cli.py, serve.py   the verbs as functions, the fifteen commands, the ui page
   sql.py, formerly.py, errors.py   quoting, the old names, StevinError
   render/       rich, markdown, json, html, compare, labels, access; base.css
+  postgres/     a Postgres target: types (pure), planner (pure), introspect, connect
 tests/unit/         offline: the fake warehouse, snapshots, the docs' pictures
 tests/integration/  a live workspace only; its conftest.py counts the tables
+tests/postgres/     a real Postgres, only when STEVIN_POSTGRES_TEST names one
 tests/              fake_warehouse.py, screens.py, transcript.py, table_budget.py, helpers
 action.yml, action/   the GitHub Action and its comment script
 docs/               the site's pages (mkdocs.yml); assets/screens and schema are generated

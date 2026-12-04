@@ -90,6 +90,7 @@ nav:
       - A tour: tour.md
       - Feature gallery: features.md
       - With an Asset Bundle: bundles.md
+      - Postgres and Lakebase: postgres.md
       - Writing a spec: spec.md
       - As a library: sdk.md
       - YAML and SQL specs: formats.md

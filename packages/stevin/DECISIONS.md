@@ -206,3 +206,32 @@ document, the changelog and git; each carries the date of the decision.
     target", so a role that is somebody in production and nobody in development has no
     spelling yet; reading masks, row filters or custom properties from a contract
     (tools#79 says why).
+31. **2026-12-03 — A Postgres target, Lakebase first, behind the same specs** (PG-1 to
+    PG-7). stevin was Unity Catalog only, and said its scope was closed. A Lakebase
+    table is the same kind of table nobody's pipeline owns — the one an application
+    writes, a lookup table, who may see it — and its platform team wants one spec and
+    one plan for both sides. So a target may say `engine: postgres`. Why inside stevin
+    and not a tool of its own: the loader, the contracts, the differ, planning, the
+    plan, its four renderings, the executor and the Action are all engine-free, and a
+    second tool would copy them or drift from them; what differs is reading live state,
+    writing SQL and spelling types, which live in `stevin/postgres/`. The planner is
+    injected into `plan_tables` rather than chosen inside it, so the Unity Catalog path
+    is untouched. Why the name `database.schema.table`: it is the name Unity Catalog
+    gives a Lakebase table in a database catalog, so one name reads the same on both
+    sides. Why the marker is a comment on the table's row type: Postgres has no table
+    properties for an extension's own keys (`ALTER TABLE SET (stevin.managed = …)` is
+    refused, tried on 16.15), a table comment is the user's, and the row type's comment
+    is read by nobody, goes where the table goes and needs no table of stevin's beside
+    it (OWN-1 still holds: no state file). Why prechecks and lock warnings rather than
+    more risk classes: a lock is a cost of time, not of data, and the four classes say
+    what can be lost; Atlas' locking analyzers were the model for what to warn about.
+    Why the row filter is `FOR ALL … WITH CHECK (true)`: that is what a row filter does
+    on Unity Catalog, and one spec must mean one thing on both. Why a contract's
+    classifications are left out with a warning instead of refused: a contract is
+    shared across engines, and refusing it would make Lakebase unable to use the same
+    one. Put aside for now: history and the lock on Postgres (the history tables are
+    Delta tables; a run records nothing, as without a history schema), the whole plan
+    in one transaction (Postgres could, Unity Catalog can't, and the executor runs a
+    step at a time), views, functions and indexes as specs, identity and default
+    columns, column masks (Postgres has none; a masked view is the way), `adopt` and
+    `import` from Postgres, `stevin verify` for Postgres.

@@ -109,6 +109,13 @@
             "type": "boolean",
             "description": "Used when -t is left out."
           },
+          "engine": {
+            "enum": [
+              "databricks",
+              "postgres"
+            ],
+            "description": "databricks (the default), or postgres for Lakebase."
+          },
           "mode": {
             "enum": [
               "additive",

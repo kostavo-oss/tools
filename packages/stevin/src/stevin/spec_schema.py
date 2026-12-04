@@ -450,6 +450,10 @@ def project_schema() -> Schema:
             "mode": mode | {"description": "additive never drops; strict drops orphans."},
             "profile": _text("A ~/.databrickscfg profile."),
             "default": {"type": "boolean", "description": "Used when -t is left out."},
+            "engine": {
+                "enum": list(loader.ENGINES),
+                "description": "databricks (the default), or postgres for Lakebase.",
+            },
         },
     )
     return {

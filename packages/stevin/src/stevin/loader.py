@@ -87,6 +87,7 @@ from stevin.owned import (
 )
 from stevin.sql import (
     FUNCTION_PRIVILEGES,
+    POSTGRES_TABLE_PRIVILEGES,
     SCHEMA_PRIVILEGES,
     TABLE_PRIVILEGES,
     VOLUME_PRIVILEGES,
@@ -110,6 +111,7 @@ VARIABLE = re.compile(
 NOT_ASKED = "`validate` reads the bundle file and doesn't ask the Databricks CLI"
 
 Mode: TypeAlias = Literal["additive", "strict"]
+Engine: TypeAlias = Literal["databricks", "postgres"]
 Severity: TypeAlias = Literal["error", "warning"]
 
 
@@ -212,6 +214,9 @@ class Target:
     #: The catalogs, schemas and volumes a bundle declares: a spec may name one,
     #: and stevin leaves the object itself to the bundle.
     resources: tuple[BundleResource, ...] = ()
+    #: What the target is: a Databricks workspace, or a Postgres database —
+    #: Lakebase or any other — reached through libpq (`stevin.postgres`).
+    engine: Engine = "databricks"
 
     def variables_map(self) -> dict[str, str]:
         """The target's variables, and what a bundle's resources are called —
@@ -374,12 +379,18 @@ class Project:
             raise SpecErrors([error]) from error
         for path in spec_files(self):
             try:
-                relation = load_spec(path, variables, unresolved, self.manage, roles)
+                relation = load_spec(
+                    path, variables, unresolved, self.manage, roles, target.engine
+                )
             except SpecError as error:
                 failures.append(error)
                 continue
             files.append(LoadedSpec(path, relation))
-            diagnostics.extend(validate_spec(relation, str(path)))
+            diagnostics.extend(
+                d
+                for d in validate_spec(relation, str(path))
+                if not _native_to(target.engine, d)
+            )
         if failures:
             raise SpecErrors(failures)
         diagnostics.extend((*shared_names(files), *unreferenced_functions(files)))
@@ -592,6 +603,8 @@ class _Ctx:
     #: The project's `contract_roles:` for this target: a role to its
     #: principals. None when the project has no such key, or there is no project.
     contract_roles: tuple[tuple[str, tuple[str, ...]], ...] | None = None
+    #: The target's engine: a Postgres table takes Postgres' privileges too.
+    engine: Engine = "databricks"
 
     def loc(self, node: Node) -> Loc:
         mark = node.start_mark
@@ -1148,6 +1161,7 @@ def load_spec(
     unresolved: Mapping[str, str] | None = None,
     manage: Manage = EVERYTHING,
     contract_roles: Mapping[str, tuple[str, ...]] | None = None,
+    engine: Engine = "databricks",
 ) -> Relation:
     """Read one spec file: a table, or — with a `view:` or `function:` key — one
     of those. A `.sql` file is a CREATE statement, read by `stevin.sqlspec`.
@@ -1165,7 +1179,9 @@ def load_spec(
         raise SpecError(f"cannot read spec: {error}", Loc(path, 1, 1)) from error
     except UnicodeDecodeError as error:
         raise not_utf8(path, error) from error
-    return load_spec_text(text, path, variables, unresolved, manage, contract_roles)
+    return load_spec_text(
+        text, path, variables, unresolved, manage, contract_roles, engine=engine
+    )
 
 
 def load_spec_text(
@@ -1175,6 +1191,8 @@ def load_spec_text(
     unresolved: Mapping[str, str] | None = None,
     manage: Manage = EVERYTHING,
     contract_roles: Mapping[str, tuple[str, ...]] | None = None,
+    *,
+    engine: Engine = "databricks",
 ) -> Relation:
     """The same, from text that isn't on disk yet — what `adopt` checks its own
     work with. `path` is only for the errors, which still name a file and a line.
@@ -1187,6 +1205,7 @@ def load_spec_text(
         contract_roles=(
             tuple(contract_roles.items()) if contract_roles is not None else None
         ),
+        engine=engine,
     )
     node = _compose_text(text, path)
     if node is None:
@@ -1445,6 +1464,20 @@ def _read_table(ctx: _Ctx, node: Node, items: dict[str, tuple[Node, Loc]]) -> Ta
 
     seed = _read_seed(ctx, items["seed"][0], columns) if "seed" in items else None
 
+    contract_notes = contract.notes if contract is not None else ()
+    if contract is not None and ctx.engine == "postgres":
+        # A contract is shared between engines. What it classifies becomes a
+        # column tag on Unity Catalog; Postgres has no tags, so on a Postgres
+        # target it is left out and said, rather than refusing the contract.
+        tagged = [column.name for column in columns if column.tags]
+        if tagged:
+            columns = tuple(replace(column, tags=()) for column in columns)
+            contract_notes = (
+                *contract_notes,
+                f"the contract's classifications on {', '.join(tagged)} are tags on "
+                "Unity Catalog; Postgres has none, so they are left out here",
+            )
+
     return Table(
         name=name,
         columns=columns,
@@ -1465,7 +1498,7 @@ def _read_table(ctx: _Ctx, node: Node, items: dict[str, tuple[Node, Loc]]) -> Ta
         governed_columns=governed,
         from_contract=contract.written if contract is not None else None,
         contract_port=contract.port if contract is not None else None,
-        contract_notes=contract.notes if contract is not None else (),
+        contract_notes=contract_notes,
         own_grants=own_grants,
     )
 
@@ -1537,7 +1570,11 @@ def _contract_shape(
     if "port" in items:
         port = _string(ctx, items["port"][0], "port")
     try:
-        contract = read_contract(ctx.file.parent / written, shown)
+        contract = read_contract(
+            ctx.file.parent / written,
+            shown,
+            native=POSTGRES_TYPES if ctx.engine == "postgres" else frozenset(),
+        )
         found = (
             contract.object(port)
             if port is not None
@@ -1825,6 +1862,9 @@ def _seed_value(ctx: _Ctx, node: Node) -> str | None:
 def _read_grants(
     ctx: _Ctx, node: Node, *, allowed: frozenset[str] = TABLE_PRIVILEGES
 ) -> tuple[Grant, ...]:
+    if ctx.engine == "postgres" and allowed is TABLE_PRIVILEGES:
+        # MODIFY still reads as INSERT, UPDATE and DELETE (stevin.postgres).
+        allowed = TABLE_PRIVILEGES | POSTGRES_TABLE_PRIVILEGES
     grants: list[Grant] = []
     seen: set[str] = set()
     for item in _sequence(ctx, node, "grants"):
@@ -1868,7 +1908,9 @@ CONFIG_KEYS = {
     "contract_roles",
 }
 DBT_KEYS = {"manifest"}
-TARGET_KEYS = {"vars", "warehouse_id", "mode", "profile", "default"}
+TARGET_KEYS = {"vars", "warehouse_id", "mode", "profile", "default", "engine"}
+#: What `engine:` on a target may say.
+ENGINES = ("databricks", "postgres")
 
 
 def find_project_file(start: Path) -> Path:
@@ -2191,7 +2233,16 @@ def _read_target(ctx: _Ctx, name: str, node: Node) -> Target:
     profile = None
     if "profile" in items:
         profile = _string(ctx, items["profile"][0], "profile")
-    return Target(name, variables, warehouse_id, mode, profile)
+    engine: Engine = "databricks"
+    if "engine" in items:
+        raw = _string(ctx, items["engine"][0], "engine")
+        if raw not in ENGINES:
+            raise SpecError(
+                f"engine must be one of {', '.join(ENGINES)}, not {raw!r}",
+                ctx.loc(items["engine"][0]),
+            )
+        engine = "postgres" if raw == "postgres" else "databricks"
+    return Target(name, variables, warehouse_id, mode, profile, engine=engine)
 
 
 def spec_files(project: Project) -> tuple[Path, ...]:
@@ -2228,9 +2279,26 @@ def load_specs(project: Project, target: Target) -> tuple[LoadedSpec, ...]:
     unresolved = target.unresolved_map()
     roles = project.roles(target)
     return tuple(
-        LoadedSpec(path, load_spec(path, variables, unresolved, project.manage, roles))
+        LoadedSpec(
+            path,
+            load_spec(path, variables, unresolved, project.manage, roles, target.engine),
+        )
         for path in spec_files(project)
     )
+
+
+#: Type names Postgres has and Unity Catalog doesn't: not misspelt on a
+#: Postgres target (`stevin.postgres.types.NATIVE`).
+POSTGRES_TYPES = frozenset(
+    {"uuid", "json", "jsonb", "timestamptz", "inet", "time", "interval"}
+)
+
+
+def _native_to(engine: Engine, diagnostic: Diagnostic) -> bool:
+    """Whether a warning about an unknown type names one the engine has."""
+    if engine != "postgres" or "unknown type" not in diagnostic.message:
+        return False
+    return any(f"unknown type {name!r}" in diagnostic.message for name in POSTGRES_TYPES)
 
 
 # ---------------------------------------------------------------------------
