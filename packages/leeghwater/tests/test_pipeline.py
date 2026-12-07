@@ -17,7 +17,7 @@ def pages():
 
 def _count(database: str, table: str) -> int:
     with duckdb.connect(database, read_only=True) as connection:
-        return connection.sql(f"select count(*) from {table}").fetchone()[0]
+        return connection.sql(f"select count(*) from {table}").fetchall()[0][0]
 
 
 def test_the_pipeline_is_dlts_own_with_what_the_run_named():
