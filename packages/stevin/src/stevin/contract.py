@@ -197,8 +197,14 @@ class Contract:
         return ", ".join(found.name for found in self.objects)
 
 
-def read_contract(path: Path, shown: str | None = None) -> Contract:
+def read_contract(
+    path: Path, shown: str | None = None, *, native: frozenset[str] = frozenset()
+) -> Contract:
     """Read an ODCS contract for the tables it describes.
+
+    `native` names the types the target has that Databricks doesn't — a
+    Postgres target's `uuid` or `jsonb` — so a `physicalType` naming one is the
+    column's type rather than a word to fall back from.
 
     Raises `ContractError` — naming the path, as `shown` when given — when the
     file can't be read, isn't YAML, isn't a `DataContract`, is a version stevin
@@ -233,7 +239,7 @@ def read_contract(path: Path, shown: str | None = None) -> Contract:
         raise ContractError(f"{shown} has no `schema` objects to make a table from")
     index_of = _Index.of(objects)
     tables = tuple(
-        _read_object(entry, index, shown, index_of)
+        _read_object(entry, index, shown, index_of, native)
         for index, entry in enumerate(objects, 1)
     )
     return Contract(
@@ -379,7 +385,11 @@ class _Index:
 
 
 def _read_object(
-    entry: object, index: int, shown: str, index_of: _Index
+    entry: object,
+    index: int,
+    shown: str,
+    index_of: _Index,
+    native: frozenset[str] = frozenset(),
 ) -> ContractTable:
     if not isinstance(entry, dict):
         raise ContractError(f"{shown}: schema object {index} isn't a mapping")
@@ -390,7 +400,9 @@ def _read_object(
     properties = entry.get("properties")
     if not isinstance(properties, list) or not properties:
         raise ContractError(f"{where} has no properties to make columns from")
-    columns = tuple(_read_column(prop, f"{where}", top=True) for prop in properties)
+    columns = tuple(
+        _read_column(prop, f"{where}", top=True, native=native) for prop in properties
+    )
     pairs = [
         (prop, column)
         for prop, column in zip(properties, columns, strict=True)
@@ -518,7 +530,9 @@ def _references(
     return tuple(found), tuple(notes)
 
 
-def _read_column(prop: object, where: str, *, top: bool) -> Field:
+def _read_column(
+    prop: object, where: str, *, top: bool, native: frozenset[str] = frozenset()
+) -> Field:
     """A property as a column (`top`) or a struct's field."""
     if not isinstance(prop, dict):
         raise ContractError(f"{where}: a property isn't a mapping")
@@ -529,7 +543,7 @@ def _read_column(prop: object, where: str, *, top: bool) -> Field:
     required = prop.get("required") is True or prop.get("primaryKey") is True
     return Field(
         name,
-        _type_of(prop, at),
+        _type_of(prop, at, native),
         nullable=not required,
         comment=_optional_string(prop, "description"),
         # Unity Catalog tags live on columns, not on a struct's fields.
@@ -537,7 +551,9 @@ def _read_column(prop: object, where: str, *, top: bool) -> Field:
     )
 
 
-def _type_of(prop: dict[str, object], at: str) -> DataType:
+def _type_of(
+    prop: dict[str, object], at: str, native: frozenset[str] = frozenset()
+) -> DataType:
     """The column's type: the contract's physical type where stevin can parse
     it, a struct or array where the contract spells one out, else the logical
     type's Databricks counterpart."""
@@ -548,18 +564,22 @@ def _type_of(prop: dict[str, object], at: str) -> DataType:
             raise ContractError(
                 f"{at} has properties, which only `logicalType: object` may"
             )
-        return Struct(tuple(_read_column(member, at, top=False) for member in nested))
+        return Struct(
+            tuple(_read_column(member, at, top=False, native=native) for member in nested)
+        )
     if logical == "array":
         items = prop.get("items")
         if not isinstance(items, dict):
             raise ContractError(f"{at} is an array with no `items` to say of what")
-        return Array(_type_of(items, f"{at}, items"))
+        return Array(_type_of(items, f"{at}, items", native))
     spelled = prop.get("map")
     if logical == "map" and isinstance(spelled, dict):
         key, value = spelled.get("key"), spelled.get("value")
         if not isinstance(key, dict) or not isinstance(value, dict):
             raise ContractError(f"{at} is a map that needs a `key` and a `value`")
-        return Map(_type_of(key, f"{at}, key"), _type_of(value, f"{at}, value"))
+        return Map(
+            _type_of(key, f"{at}, key", native), _type_of(value, f"{at}, value", native)
+        )
     physical = prop.get("physicalType")
     if isinstance(physical, str) and physical.strip():
         try:
@@ -570,7 +590,9 @@ def _type_of(prop: dict[str, object], at: str) -> DataType:
         # Databricks added last week still reads; a contract's `nvarchar2` is
         # another platform's word for the logical type, not a column's type.
         if parsed is not None and not (
-            isinstance(parsed, Primitive) and not parsed.known
+            isinstance(parsed, Primitive)
+            and not parsed.known
+            and parsed.name not in native
         ):
             return parsed
     if isinstance(logical, str) and logical in LOGICAL_TYPES:

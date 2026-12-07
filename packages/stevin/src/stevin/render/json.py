@@ -18,7 +18,7 @@ from typing import Any, Literal
 from stevin.errors import StevinError
 from stevin.model.change import Change
 from stevin.model.function import Function, Parameter
-from stevin.model.plan import Plan, Step, TableDiff, TableFacts
+from stevin.model.plan import Finding, Plan, Severity, Step, TableDiff, TableFacts
 from stevin.model.policy import Policy
 from stevin.model.schema import Schema
 from stevin.model.table import (
@@ -39,6 +39,7 @@ from stevin.model.types import (
 )
 from stevin.model.view import Relation, View
 from stevin.model.volume import Volume
+from stevin.review import CODES
 from stevin.typeparser import parse_type
 
 #: Bumped when the shape below changes in a way `apply` has to know about.
@@ -68,6 +69,17 @@ def plan_to_dict(plan: Plan) -> dict[str, Any]:
         "owned_tables": [[name, owner] for name, owner in plan.owned_tables],
         "tables": [_diff_to_dict(diff) for diff in plan.diffs],
         "steps": [_step_to_dict(step) for step in plan.steps],
+        "findings": [
+            {
+                "step": finding.step,
+                "table": finding.table,
+                "code": finding.code,
+                "title": CODES[finding.code].title,
+                "severity": finding.severity,
+                "allowed": finding.allowed,
+            }
+            for finding in plan.findings
+        ],
     }
 
 
@@ -408,9 +420,28 @@ def plan_from_dict(document: dict[str, Any]) -> Plan:
                 (str(name), str(owner))
                 for name, owner in document.get("owned_tables", ())
             ),
+            # Absent from a plan an earlier version wrote: it had no findings.
+            findings=tuple(
+                Finding(
+                    step=int(entry["step"]),
+                    table=str(entry["table"]),
+                    code=str(entry["code"]),
+                    severity=_severity(entry["severity"]),
+                    allowed=bool(entry.get("allowed", False)),
+                )
+                for entry in document.get("findings", ())
+            ),
         )
     except (KeyError, TypeError, ValueError) as error:
         raise PlanFileError(f"malformed plan file: {error}") from error
+
+
+def _severity(value: object) -> Severity:
+    if value == "error":
+        return "error"
+    if value == "warning":
+        return "warning"
+    raise ValueError(f"severity {value!r}")
 
 
 def _diffs_with_steps(

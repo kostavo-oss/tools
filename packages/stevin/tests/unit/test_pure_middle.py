@@ -18,7 +18,13 @@ SRC = Path(stevin.__file__).parent
 #: What a pure module may import: the standard library's own pure parts, the model,
 #: the quoting helpers and the names written onto tables.
 PURE_STDLIB = {"__future__", "collections.abc", "dataclasses", "typing"}
-PURE_STEVIN = {"stevin.differ", "stevin.formerly", "stevin.sql"}
+PURE_STEVIN = {
+    "stevin.differ",
+    "stevin.errors",
+    "stevin.formerly",
+    "stevin.sql",
+    "stevin.postgres.types",
+}
 #: A field that could be changed in place: the model holds tuples.
 MUTABLE = re.compile(r"\b(list|dict|set)\[")
 
@@ -36,7 +42,12 @@ def imported(path: Path) -> set[str]:
 
 def test_the_differ_and_the_planner_import_nothing_that_reaches_outside() -> None:
     # RULES.md: PLAN-1.
-    for name in ("differ.py", "planner.py"):
+    for name in (
+        "differ.py",
+        "planner.py",
+        "postgres/planner.py",
+        "postgres/types.py",
+    ):
         reaching = sorted(
             module
             for module in imported(SRC / name)

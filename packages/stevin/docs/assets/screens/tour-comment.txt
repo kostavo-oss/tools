@@ -7,6 +7,17 @@
 
     Rewrites the data of `sales.orders` (412 GB). A restore point is recorded first.
 
+<details markdown>
+<summary>Review · 3 warnings</summary>
+
+| Code | Step | Table | What | |
+|---|--:|---|---|---|
+| `BC102` | 2 | `sales.orders` | renames a column | warning |
+| `RW101` | 7 | `sales.orders` | rewrites the table's data | warning |
+| `MF102` | 10 | `sales.orders` | adds a constraint to existing rows | warning |
+
+</details>
+
 <details markdown open>
 <summary><b>sales.orders</b> · ~ update · 3 additions, 1 removal, 4 changes — rebuilt, 412 GB</summary>
 

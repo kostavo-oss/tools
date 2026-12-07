@@ -1,6 +1,6 @@
 # stevin
 
-**Safe plan/apply migrations for Unity Catalog tables and schemas.**
+**Safe plan/apply migrations for Unity Catalog tables and schemas, and for Postgres and Lakebase tables.**
 Describe the tables you want in YAML or SQL, see what it takes to get a live catalog
 there — which changes are free, which rewrite 400 GB, which destroy something — and
 then apply it.
@@ -132,6 +132,14 @@ draws the line per tool.
 When an Asset Bundle has a table resource that plans changes to a live table — which
 are free, which rewrite it, which destroy something — use that. Today a bundle declares
 schemas and volumes, and no tables.
+
+## Postgres and Lakebase
+
+A target with `engine: postgres` plans the same specs against a Postgres database:
+tables, columns, constraints, grants and a row filter as row-level security, with the
+lock a step takes said in the plan. Install `stevin[postgres]`.
+[Postgres and Lakebase](https://kostavo-oss.github.io/tools/stevin/postgres/) says
+what it covers and what it refuses.
 
 ## Where it fits
 

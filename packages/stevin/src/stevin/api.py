@@ -45,8 +45,10 @@ from stevin.model.table import Table
 from stevin.model.view import Relation, View
 from stevin.model.volume import Volume
 from stevin.owned import DBT, OwnedError, Owners, dbt_refusal, is_dlt_schema
+from stevin.planner import build_plan
 from stevin.planning import PlanningError, cycles, plan_tables
 from stevin.probes import Result
+from stevin.review import review
 
 
 def plan(
@@ -96,8 +98,21 @@ def plan(
     if refused:
         raise PlanningError("\n".join(f"{d.where}: {d.message}" for d in refused))
     chosen = _selector(select, [relation.name for relation in specs.relations])
-    return plan_tables(
-        specs.relations,
+    relations = list(specs.relations)
+    build = build_plan
+    if target.engine == "postgres":
+        # here, not at the top: a Databricks-only install has no psycopg
+        from stevin.postgres.connect import prepare
+        from stevin.postgres.planner import build_postgres_plan
+
+        if clone:
+            raise PlanningError(
+                "--clone makes a Delta shallow clone, and a Postgres target has none"
+            )
+        relations = prepare(relations)
+        build = build_postgres_plan
+    made = plan_tables(
+        relations,
         connection.introspector(project.manage, parallel),
         target=target.name,
         tool_version=package_version(),
@@ -108,7 +123,16 @@ def plan(
         owned_elsewhere=target.owned_by_the_bundle(),
         manage=project.manage,
         owners=owners,
+        build=build,
     )
+    # What a reviewer should look at, by the project's rules and each spec's
+    # `nolint:` (stevin.review). Part of the plan, so a plan file carries them.
+    nolint = {
+        relation.name: relation.nolint
+        for relation in relations
+        if isinstance(relation, Table) and relation.nolint
+    }
+    return replace(made, findings=review(made, dict(project.review), nolint))
 
 
 def drift(
@@ -472,6 +496,10 @@ def history_for(
     checks `project.history_schema_for(target)` and says so itself.
     """
     if project is None or target is None:
+        return NoHistory()
+    if getattr(connection, "engine", "databricks") == "postgres":
+        # The history tables are Delta tables. Not kept yet for Postgres: a run
+        # there records nothing and takes no lock, as without a history schema.
         return NoHistory()
     schema = project.history_schema_for(target)
     if not schema:

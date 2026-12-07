@@ -144,6 +144,7 @@ def plan_tables(
     owned_elsewhere: Mapping[str, str] | None = None,
     manage: Manage = EVERYTHING,
     owners: Owners | None = None,
+    build: Callable[..., Plan] = build_plan,
 ) -> Plan:
     """Plan every function, table and view against live state.
 
@@ -340,7 +341,9 @@ def plan_tables(
             else:
                 orphaned_tables.append(live_view.name)
 
-    built = build_plan(
+    # `build` turns the changes into statements: Unity Catalog's planner, or
+    # another engine's (`stevin.postgres.planner`) — the diffs are the same.
+    built = build(
         diffs,
         target=target,
         tool_version=tool_version,

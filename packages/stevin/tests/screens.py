@@ -1218,6 +1218,41 @@ def feature_strict(studio: Studio) -> None:
 
 
 @scene
+def feature_review(studio: Studio) -> None:
+    """A dropped column made an error, and one table allowed it."""
+    studio.write(
+        "stevin.yml",
+        PROJECT + "\nschemas:\n  ${catalog}.sales: strict\nreview:\n  DS102: error\n",
+    )
+    orders = """\
+        table: ${catalog}.sales.orders
+        columns:
+          - {name: order_id, type: bigint}
+          - {name: legacy_flag, type: boolean}
+    """
+    events = """\
+        table: ${catalog}.sales.events
+        columns:
+          - {name: event_id, type: bigint}
+          - {name: debug, type: string}
+    """
+    _feature(
+        studio,
+        "review",
+        {"tables/orders.yml": orders, "tables/events.yml": events},
+        {
+            "tables/orders.yml": orders.replace(
+                "          - {name: legacy_flag, type: boolean}\n", ""
+            ),
+            "tables/events.yml": events.replace(
+                "          - {name: debug, type: string}\n", "        nolint: [DS102]\n"
+            ),
+        },
+        show="tables/events.yml",
+    )
+
+
+@scene
 def feature_manage(studio: Studio) -> None:
     """Handing grants and tags to the tool that already owns them."""
     studio.write("stevin.yml", PROJECT + "\nmanage:\n  grants: false\n  tags: false\n")

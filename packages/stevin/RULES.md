@@ -20,7 +20,8 @@ so is in [DECISIONS.md](DECISIONS.md), how stevin works in
 Areas: `OWN` what stevin may touch, `RISK` what a step may cost, `PLAN` how a plan is
 made, `APL` what `apply` promises, `RW` a rewrite, `SQL` the statements, `ACC` access,
 `SPEC` what a spec may say, `DBX` what is assumed of Databricks, `TEST` the tests
-themselves, `NAME` the names from when this was deltaplan, `ACT` the GitHub Action.
+themselves, `PG` a Postgres target, `REV` review findings, `NAME` the names from
+when this was deltaplan, `ACT` the GitHub Action.
 
 ## OWN — what stevin may touch
 
@@ -107,8 +108,8 @@ themselves, `NAME` the names from when this was deltaplan, `ACT` the GitHub Acti
 
 ## PLAN — how a plan is made
 
-- **PLAN-1** — `differ.py` and `planner.py` do no I/O: no SDK, no clock, no environment,
-  no file. The model is frozen, slotted dataclasses that hold tuples, and nothing in
+- **PLAN-1** — `differ.py`, `planner.py`, `postgres/planner.py` and `postgres/types.py`
+  do no I/O: no SDK, no clock, no environment, no file. The model is frozen, slotted dataclasses that hold tuples, and nothing in
   stevin imports Pydantic or msgspec.
   Held by: `tests/unit/test_pure_middle.py::test_the_differ_and_the_planner_import_nothing_that_reaches_outside`,
   `tests/unit/test_pure_middle.py::test_the_model_is_frozen_slotted_and_holds_tuples`.
@@ -351,6 +352,105 @@ DDL is not transactional across statements, so there is no rollback. There is th
   and never on a pull request.
   Not tested: the trigger is in `.github/workflows/integration.yml`, outside this
   package; it has `workflow_dispatch` and nothing else.
+
+## PG — a Postgres target
+
+- **PG-1** — A target with `engine: postgres` is planned from the same specs, by the same
+  differ, into the same plan. What only Unity Catalog has (tags, masks, clustering,
+  partitioning, Delta properties, seeds, identity, generated and default columns,
+  nested types, and view, function, schema and volume specs) is refused before the
+  database is read, every instance at once. A spec names a table
+  `database.schema.table`, and one naming another database than the connection's is
+  refused. `MODIFY` grants INSERT, UPDATE and DELETE; Postgres' own table privileges
+  are taken on a Postgres target only.
+  Held by: `tests/unit/test_postgres.py::test_what_only_unity_catalog_has_is_refused_all_at_once`,
+  `tests/unit/test_postgres.py::test_modify_means_insert_update_and_delete`,
+  `tests/unit/test_postgres.py::test_a_nested_type_is_refused_rather_than_made_jsonb`,
+  `tests/unit/test_postgres.py::test_another_database_is_refused`,
+  `tests/unit/test_postgres.py::test_postgres_privileges_are_taken_only_for_a_postgres_target`.
+- **PG-2** — What stevin writes reads back as the spec wrote it: a type as its spec type,
+  a CHECK without the casts and parentheses Postgres adds, so a table that matches its
+  spec plans nothing. A spec that writes such a cast itself compares unequal.
+  Held by: `tests/unit/test_postgres.py::test_a_type_reads_back_as_it_was_written`,
+  `tests/unit/test_postgres.py::test_a_check_reads_back_as_a_spec_writes_it`,
+  `tests/postgres/test_live_postgres.py::test_a_table_is_made_and_a_second_plan_is_empty`.
+- **PG-3** — The ownership marker on a Postgres table is `deltaplan.managed=true` as the
+  comment on its row type, written by the statement that creates it. A claim is refused
+  before it runs when the connection's role does not own the table. A step's `change`
+  counts across the whole plan, as on Unity Catalog.
+  Held by: `tests/unit/test_postgres.py::test_a_new_table_is_created_and_marked_in_its_schema`,
+  `tests/unit/test_postgres.py::test_a_table_without_the_marker_is_claimed_only_by_its_owner`,
+  `tests/unit/test_postgres.py::test_the_marker_and_the_policy_are_read_back_into_the_model`,
+  `tests/unit/test_postgres.py::test_a_step_counts_its_change_across_the_plan`,
+  `tests/postgres/test_live_postgres.py::test_a_table_is_made_and_a_second_plan_is_empty`.
+- **PG-4** — A type change Postgres makes in place is `meta`; any other is `rewrite`,
+  warns that it holds an ACCESS EXCLUSIVE lock and converts with `USING`. Dropping a
+  column or a table is `destructive`. SET NOT NULL, a new CHECK and a new primary key
+  carry a precheck that refuses the step before it runs when the rows there would fail
+  it, and say so. Postgres keeps no versions: every risky step says it has no restore
+  point. An apply records nothing and takes no lock, as a project without a history
+  schema does.
+  Held by: `tests/unit/test_postgres.py::test_a_type_change_postgres_makes_in_place_is_meta`,
+  `tests/unit/test_postgres.py::test_a_rewrite_says_it_locks_the_table`,
+  `tests/unit/test_postgres.py::test_not_null_on_rows_without_a_value_is_refused_before_it_runs`,
+  `tests/unit/test_postgres.py::test_a_new_check_refuses_rows_that_break_it`,
+  `tests/unit/test_postgres.py::test_dropping_a_column_is_destructive`,
+  `tests/postgres/test_live_postgres.py::test_postgres_refuses_what_the_precheck_said_it_would`,
+  `tests/postgres/test_live_postgres.py::test_a_rewrite_runs_and_a_drop_needs_its_flag`.
+- **PG-5** — Every identifier in a Postgres statement goes through `pg_quote_ident()`,
+  which always double-quotes.
+  Held by: `tests/unit/test_postgres.py::test_every_identifier_is_double_quoted`.
+- **PG-6** — A row filter is one policy, `stevin_row_filter`, `FOR ALL TO PUBLIC USING`
+  the function `WITH CHECK (true)`: reads, updates and deletes are filtered and inserts
+  are not, as on Unity Catalog. The function must be there, or the step is refused
+  before it runs. Every other policy on a table is reported and never dropped.
+  Held by: `tests/unit/test_postgres.py::test_a_row_filter_is_one_policy_that_filters_reads_not_inserts`,
+  `tests/unit/test_postgres.py::test_the_marker_and_the_policy_are_read_back_into_the_model`,
+  `tests/postgres/test_live_postgres.py::test_a_row_filter_filters_reads`.
+- **PG-7** — A data contract reads for a Postgres target too: a `physicalType` Postgres
+  has (`uuid`, `jsonb`, …) is the column's type, and a classification, which is a tag on
+  Unity Catalog, is left out with a warning rather than refusing the contract.
+  Held by: `tests/unit/test_postgres.py::test_a_contract_reads_for_postgres_without_its_tags`.
+
+- **PG-8** — A target with `lakebase:` is a Postgres target reached through the
+  workspace: it names one Lakebase Autoscaling `endpoint` or one Provisioned `instance`,
+  never both, and stevin asks the workspace for its host and a fresh OAuth token, and
+  connects as the workspace's user with `sslmode=require`. A Lakebase database with no
+  host or no credential is said, not tried.
+  Held by: `tests/unit/test_postgres.py::test_a_lakebase_target_is_a_postgres_one`,
+  `tests/unit/test_postgres.py::test_lakebase_names_one_endpoint_or_one_instance`,
+  `tests/unit/test_postgres.py::test_lakebase_host_user_and_token_come_from_the_workspace`,
+  `tests/unit/test_postgres.py::test_a_lakebase_endpoint_without_a_host_is_said`.
+
+## REV — review findings
+
+- **REV-1** — Every step a reviewer should look at raises a finding with a code that
+  never changes meaning (`review.CODES`): DS for what is destroyed, BC for a name or
+  access something else may depend on, MF for rows that may not fit, RW for a rewrite,
+  LK for a Postgres lock. A code about the change itself is raised once, by the change's
+  last step — the one that renames or drops.
+  Held by: `tests/unit/test_review.py::test_a_dropped_column_is_ds102_on_the_step_that_drops_it`,
+  `tests/unit/test_review.py::test_a_change_that_takes_two_steps_is_one_finding`,
+  `tests/unit/test_review.py::test_a_lock_on_postgres_is_lk101`.
+- **REV-2** — Every code is a warning until the project says otherwise; `review:` in
+  stevin.yml makes a code an `error`, a `warning`, or `off` (left out of plans). An
+  unknown code or severity is refused when the project is read.
+  Held by: `tests/unit/test_review.py::test_no_code_is_an_error_until_a_project_says_so`,
+  `tests/unit/test_review.py::test_a_project_makes_a_code_an_error_or_switches_it_off`,
+  `tests/unit/test_review.py::test_review_and_nolint_are_read_and_checked`.
+- **REV-3** — `nolint:` on a table's spec lists codes that table's steps may raise: the
+  finding stays in the plan, marked allowed, and is never an error. It is spec-only and
+  not part of a plan's fingerprints.
+  Held by: `tests/unit/test_review.py::test_nolint_keeps_the_finding_and_takes_the_error_away`,
+  `tests/unit/test_review.py::test_review_and_nolint_are_read_and_checked`.
+- **REV-4** — `apply` refuses a plan with an error finding before anything runs, and
+  names the codes.
+  Held by: `tests/unit/test_review.py::test_an_error_stops_the_apply_before_anything_runs`.
+- **REV-5** — A plan carries its findings: into a plan file and back, into the
+  terminal and into the pull-request comment, where an error is a caution. A plan file
+  an earlier version wrote reads back with none.
+  Held by: `tests/unit/test_review.py::test_findings_go_into_a_plan_file_and_come_back`,
+  `tests/unit/test_review.py::test_the_pull_request_comment_says_what_stops_the_apply`.
 
 ## NAME and ACT
 

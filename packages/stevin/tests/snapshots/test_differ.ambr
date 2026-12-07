@@ -38,6 +38,8 @@
         grants=tuple(
         ),
         name='main.sales.orders',
+        nolint=tuple(
+        ),
         own_grants=None,
         owner=None,
         partitioned_by=None,

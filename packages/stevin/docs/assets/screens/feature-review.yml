@@ -1,0 +1,4 @@
+table: ${catalog}.sales.events
+columns:
+  - {name: event_id, type: bigint}
+nolint: [DS102]
